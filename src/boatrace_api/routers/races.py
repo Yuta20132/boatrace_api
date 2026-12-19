@@ -1,0 +1,59 @@
+from datetime import date, datetime
+
+from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy.orm import Session
+
+from boatrace_api.dependencies import get_as_of, get_db, require_auth
+from boatrace_api.errors import APIError, COMMON_ERROR_RESPONSES
+from boatrace_api.schemas.common import AsOfCountMeta
+from boatrace_api.schemas.race import RaceDetailResponse, RaceListResponse
+
+router = APIRouter(tags=["races"], dependencies=[Depends(require_auth)])
+
+
+@router.get(
+    "/races",
+    response_model=RaceListResponse,
+    responses={
+        400: COMMON_ERROR_RESPONSES[400],
+        401: COMMON_ERROR_RESPONSES[401],
+        403: COMMON_ERROR_RESPONSES[403],
+        503: COMMON_ERROR_RESPONSES[503],
+    },
+    summary="指定日のレース一覧を取得する",
+)
+def list_races(
+    date: date = Query(..., description="日本時間の開催日 (YYYY-MM-DD)"),
+    stadium_number: int | None = Query(
+        default=None,
+        ge=1,
+        le=24,
+        description="場番号 (1〜24)",
+    ),
+    as_of: datetime = Depends(get_as_of),
+    db: Session = Depends(get_db),
+) -> RaceListResponse:
+    _ = (date, stadium_number, db)
+    return RaceListResponse(
+        data=[],
+        meta=AsOfCountMeta(as_of=as_of, count=0),
+    )
+
+
+@router.get(
+    "/races/{race_id}",
+    response_model=RaceDetailResponse,
+    responses=COMMON_ERROR_RESPONSES,
+    summary="レース詳細を取得する",
+)
+def get_race_detail(
+    race_id: str,
+    as_of: datetime = Depends(get_as_of),
+    db: Session = Depends(get_db),
+) -> RaceDetailResponse:
+    _ = (as_of, db)
+    raise APIError(
+        status_code=status.HTTP_404_NOT_FOUND,
+        code="not_found",
+        message=f"レース {race_id} は見つかりません。",
+    )

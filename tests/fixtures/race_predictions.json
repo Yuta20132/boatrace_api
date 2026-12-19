@@ -1,0 +1,13 @@
+{
+  "data": {
+    "race_id": "48201",
+    "prediction_id": "pred_001",
+    "run_id": "v001_baseline_20261219_010000",
+    "prediction_at_utc": "2026-12-19T11:35:00Z",
+    "published_at_utc": "2026-12-19T11:35:04Z",
+    "status": "ready"
+  },
+  "meta": {
+    "as_of": "2026-12-19T11:36:00Z"
+  }
+}

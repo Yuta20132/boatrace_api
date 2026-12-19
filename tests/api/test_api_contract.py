@@ -1,0 +1,104 @@
+from collections.abc import Generator
+from datetime import UTC, datetime
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
+
+from boatrace_api.dependencies import get_db, get_now_utc, require_auth
+from boatrace_api.main import app
+
+FIXED_NOW_UTC = datetime(2026, 12, 19, 11, 36, 0, tzinfo=UTC)
+
+
+class FakeSessionOK:
+    def execute(self, _stmt: object) -> None:
+        return None
+
+
+class FakeSessionDown:
+    def execute(self, _stmt: object) -> None:
+        raise OperationalError("SELECT 1", {}, Exception("connection refused"))
+
+
+@pytest.fixture
+def client() -> Generator[TestClient, None, None]:
+    app.dependency_overrides[get_now_utc] = lambda: FIXED_NOW_UTC
+    app.dependency_overrides[require_auth] = lambda: None
+    app.dependency_overrides[get_db] = lambda: FakeSessionOK()
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_health(client: TestClient) -> None:
+    response = client.get("/api/v1/health")
+    assert response.status_code == 200
+    assert response.json() == {
+        "data": {"status": "ok"},
+        "meta": {"checked_at_utc": "2026-12-19T11:36:00Z"},
+    }
+
+
+def test_ready_ok(client: TestClient) -> None:
+    response = client.get("/api/v1/ready")
+    assert response.status_code == 200
+    assert response.json() == {
+        "data": {"status": "ready", "database": "ok"},
+        "meta": {"checked_at_utc": "2026-12-19T11:36:00Z"},
+    }
+
+
+def test_ready_db_unavailable(client: TestClient) -> None:
+    app.dependency_overrides[get_db] = lambda: FakeSessionDown()
+    response = client.get("/api/v1/ready", headers={"X-Request-ID": "req_db_down"})
+    assert response.status_code == 503
+    assert response.json() == {
+        "error": {
+            "code": "database_unavailable",
+            "message": "データベースに接続できません。",
+            "request_id": "req_db_down",
+        }
+    }
+
+
+def test_stadiums(client: TestClient) -> None:
+    response = client.get("/api/v1/stadiums")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["meta"] == {"count": 24}
+    assert body["data"][-1] == {"stadium_number": 24, "stadium_name": "大村"}
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/api/v1/races?date=2026-99-99",
+        "/api/v1/races?date=2026-12-19&stadium_number=25",
+        "/api/v1/races?date=2026-12-19&as_of=2026-12-19T11:37:00Z",
+        "/api/v1/races?date=2026-12-19&as_of=2026-12-19T11:35:00",
+        "/api/v1/predictions/pred_001?limit=0",
+        "/api/v1/predictions/pred_001?limit=121",
+    ],
+)
+def test_invalid_parameters_return_400(client: TestClient, url: str) -> None:
+    response = client.get(url, headers={"X-Request-ID": "req_001"})
+    assert response.status_code == 400
+    body = response.json()
+    assert body["error"]["code"] == "invalid_parameter"
+    assert body["error"]["request_id"] == "req_001"
+    assert body["error"]["message"]
+
+
+def test_not_found_error_format(client: TestClient) -> None:
+    response = client.get("/api/v1/races/48201", headers={"X-Request-ID": "req_404"})
+    assert response.status_code == 404
+    assert response.json() == {
+        "error": {
+            "code": "not_found",
+            "message": "レース 48201 は見つかりません。",
+            "request_id": "req_404",
+        }
+    }

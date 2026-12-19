@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "invalid_parameter",
+    "message": "limitは1〜120で指定してください。",
+    "request_id": "req_001"
+  }
+}

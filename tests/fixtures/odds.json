@@ -1,0 +1,16 @@
+{
+  "data": {
+    "race_id": "48201",
+    "fetch_id": "900201",
+    "is_closing": false,
+    "updated_at_utc": "2026-12-19T11:35:00Z",
+    "available_at_utc": "2026-12-19T11:35:15Z",
+    "trifectas": [
+      {"combination": [1, 3, 2], "odds": 11.4},
+      {"combination": [1, 2, 3], "odds": 12.1}
+    ]
+  },
+  "meta": {
+    "as_of": "2026-12-19T11:36:00Z"
+  }
+}

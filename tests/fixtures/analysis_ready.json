@@ -1,0 +1,24 @@
+{
+  "data": {
+    "analysis_id": "ana_001",
+    "prediction_id": "pred_001",
+    "status": "ready",
+    "published_at_utc": "2026-12-19T11:35:12Z",
+    "payload": {
+      "summary": "3連単の予測確率は1-3-2が最も高く、8.4%です。",
+      "observations": [
+        {
+          "text": "1号艇の通常展示タイムは6.72秒です。",
+          "evidence_ids": ["e1"]
+        }
+      ],
+      "limitations": [
+        "独自展示は基準時刻までに確認できませんでした。"
+      ]
+    }
+  },
+  "meta": {
+    "as_of": "2026-12-19T11:36:00Z",
+    "retry_after_seconds": null
+  }
+}

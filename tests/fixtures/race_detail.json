@@ -1,0 +1,117 @@
+{
+  "data": {
+    "race": {
+      "race_id": "48201",
+      "race_date": "2026-12-19",
+      "stadium_number": 24,
+      "race_number": 12,
+      "closed_at_utc": "2026-12-19T11:40:00Z",
+      "race_status": "open",
+      "prediction_status": "ready",
+      "title": "優勝戦",
+      "distance_m": 1800
+    },
+    "entries": [
+      {
+        "entry_number": 1,
+        "racer_number": "4320",
+        "racer_name": "大村 太郎",
+        "average_st": 0.14,
+        "exhibition_time_sec": 6.72,
+        "exhibition_st": 0.11,
+        "exhibition_course": 1
+      },
+      {
+        "entry_number": 2,
+        "racer_number": "4418",
+        "racer_name": "長崎 次郎",
+        "average_st": 0.16,
+        "exhibition_time_sec": 6.78,
+        "exhibition_st": 0.15,
+        "exhibition_course": 2
+      },
+      {
+        "entry_number": 3,
+        "racer_number": "4503",
+        "racer_name": "佐世保 三郎",
+        "average_st": 0.15,
+        "exhibition_time_sec": 6.75,
+        "exhibition_st": 0.13,
+        "exhibition_course": 3
+      },
+      {
+        "entry_number": 4,
+        "racer_number": "4612",
+        "racer_name": "諫早 四郎",
+        "average_st": 0.17,
+        "exhibition_time_sec": 6.81,
+        "exhibition_st": 0.18,
+        "exhibition_course": 4
+      },
+      {
+        "entry_number": 5,
+        "racer_number": "4725",
+        "racer_name": "島原 五郎",
+        "average_st": 0.18,
+        "exhibition_time_sec": 6.84,
+        "exhibition_st": 0.19,
+        "exhibition_course": 5
+      },
+      {
+        "entry_number": 6,
+        "racer_number": "4831",
+        "racer_name": "平戸 六郎",
+        "average_st": 0.19,
+        "exhibition_time_sec": 6.86,
+        "exhibition_st": 0.21,
+        "exhibition_course": 6
+      }
+    ],
+    "weather": {
+      "wind_speed_mps": 2.0,
+      "wave_height_cm": 2.0,
+      "water_temperature_c": 14.5
+    },
+    "conditions": {
+      "is_fixed_entry": false,
+      "has_stabilizer": false,
+      "is_cancelled": false,
+      "withdrawn_entries": []
+    },
+    "prediction": {
+      "prediction_id": "pred_001",
+      "run_id": "v001_baseline_20261219_010000",
+      "prediction_at_utc": "2026-12-19T11:35:00Z",
+      "published_at_utc": "2026-12-19T11:35:04Z",
+      "top_trifectas": [
+        {"combination": [1, 3, 2], "probability": 0.084},
+        {"combination": [1, 2, 3], "probability": 0.079},
+        {"combination": [1, 3, 4], "probability": 0.061},
+        {"combination": [1, 2, 4], "probability": 0.055},
+        {"combination": [3, 1, 2], "probability": 0.042}
+      ]
+    },
+    "analysis": {
+      "analysis_id": "ana_001",
+      "prediction_id": "pred_001",
+      "status": "ready",
+      "published_at_utc": "2026-12-19T11:35:12Z",
+      "payload": {
+        "summary": "3連単の予測確率は1-3-2が最も高く、8.4%です。",
+        "observations": [
+          {
+            "text": "1号艇の通常展示タイムは6.72秒です。",
+            "evidence_ids": ["e1"]
+          }
+        ],
+        "limitations": [
+          "独自展示は基準時刻までに確認できませんでした。"
+        ]
+      }
+    },
+    "warnings": []
+  },
+  "meta": {
+    "as_of": "2026-12-19T11:36:00Z"
+  }
+}

@@ -1,0 +1,2513 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "boatrace_api",
+    "description": "競艇の開催一覧・出走表・展示・予測確率・解説・確定結果を参照する読み取り専用API。",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "プロセスの稼働状態を確認する",
+        "operationId": "get_health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "DB疎通を含む稼働準備状態を確認する",
+        "operationId": "get_ready_api_v1_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "データベース接続障害 (database_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stadiums": {
+      "get": {
+        "tags": [
+          "stadiums"
+        ],
+        "summary": "場番号・場名の一覧を取得する",
+        "operationId": "list_stadiums_api_v1_stadiums_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StadiumListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未認証 (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限不足 (forbidden)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/races": {
+      "get": {
+        "tags": [
+          "races"
+        ],
+        "summary": "指定日のレース一覧を取得する",
+        "operationId": "list_races_api_v1_races_get",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "日本時間の開催日 (YYYY-MM-DD)",
+              "title": "Date"
+            },
+            "description": "日本時間の開催日 (YYYY-MM-DD)"
+          },
+          {
+            "name": "stadium_number",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 24,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "場番号 (1〜24)",
+              "title": "Stadium Number"
+            },
+            "description": "場番号 (1〜24)"
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。",
+              "title": "As Of"
+            },
+            "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaceListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "不正なパラメータ (invalid_parameter)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未認証 (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限不足 (forbidden)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "データベース接続障害 (database_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/races/{race_id}": {
+      "get": {
+        "tags": [
+          "races"
+        ],
+        "summary": "レース詳細を取得する",
+        "operationId": "get_race_detail_api_v1_races__race_id__get",
+        "parameters": [
+          {
+            "name": "race_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Race Id"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。",
+              "title": "As Of"
+            },
+            "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaceDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "不正なパラメータ (invalid_parameter)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未認証 (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限不足 (forbidden)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "対象が存在しない (not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "データベース接続障害 (database_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/races/{race_id}/predictions": {
+      "get": {
+        "tags": [
+          "predictions"
+        ],
+        "summary": "レースの有効な予測概要を取得する",
+        "operationId": "get_race_prediction_summary_api_v1_races__race_id__predictions_get",
+        "parameters": [
+          {
+            "name": "race_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Race Id"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。",
+              "title": "As Of"
+            },
+            "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionSummaryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "不正なパラメータ (invalid_parameter)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未認証 (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限不足 (forbidden)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "対象が存在しない (not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "データベース接続障害 (database_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/predictions/{prediction_id}": {
+      "get": {
+        "tags": [
+          "predictions"
+        ],
+        "summary": "予測IDに紐づく3連単・1着確率を取得する",
+        "operationId": "get_prediction_detail_api_v1_predictions__prediction_id__get",
+        "parameters": [
+          {
+            "name": "prediction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Prediction Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 120,
+              "minimum": 1,
+              "description": "取得する3連単の組数 (1〜120)",
+              "default": 120,
+              "title": "Limit"
+            },
+            "description": "取得する3連単の組数 (1〜120)"
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。",
+              "title": "As Of"
+            },
+            "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "不正なパラメータ (invalid_parameter)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未認証 (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限不足 (forbidden)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "対象が存在しない (not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "データベース接続障害 (database_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/predictions/{prediction_id}/analysis": {
+      "get": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "指定予測の公開済み解説または生成状態を取得する",
+        "operationId": "get_prediction_analysis_api_v1_predictions__prediction_id__analysis_get",
+        "parameters": [
+          {
+            "name": "prediction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Prediction Id"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。",
+              "title": "As Of"
+            },
+            "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "不正なパラメータ (invalid_parameter)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未認証 (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限不足 (forbidden)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "対象が存在しない (not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "データベース接続障害 (database_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/predictions/{prediction_id}/evidence": {
+      "get": {
+        "tags": [
+          "evidence"
+        ],
+        "summary": "指定予測の解説に使った根拠一覧を取得する",
+        "operationId": "get_prediction_evidence_api_v1_predictions__prediction_id__evidence_get",
+        "parameters": [
+          {
+            "name": "prediction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Prediction Id"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。",
+              "title": "As Of"
+            },
+            "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "不正なパラメータ (invalid_parameter)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未認証 (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限不足 (forbidden)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "対象が存在しない (not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "データベース接続障害 (database_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/races/{race_id}/odds": {
+      "get": {
+        "tags": [
+          "odds"
+        ],
+        "summary": "参照時刻までの最新3連単オッズを取得する",
+        "operationId": "get_race_odds_api_v1_races__race_id__odds_get",
+        "parameters": [
+          {
+            "name": "race_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Race Id"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。",
+              "title": "As Of"
+            },
+            "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OddsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "不正なパラメータ (invalid_parameter)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未認証 (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限不足 (forbidden)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "対象が存在しない (not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "データベース接続障害 (database_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/races/{race_id}/result": {
+      "get": {
+        "tags": [
+          "results"
+        ],
+        "summary": "レースの確定結果を取得する",
+        "operationId": "get_race_result_api_v1_races__race_id__result_get",
+        "parameters": [
+          {
+            "name": "race_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Race Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未認証 (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限不足 (forbidden)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "対象が存在しない (not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "データベース接続障害 (database_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnalysisData": {
+        "properties": {
+          "analysis_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Id",
+            "examples": [
+              "ana_001"
+            ]
+          },
+          "prediction_id": {
+            "type": "string",
+            "title": "Prediction Id",
+            "examples": [
+              "pred_001"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "ready",
+              "fallback",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "published_at_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At Utc"
+          },
+          "payload": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalysisPayload"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "prediction_id",
+          "status"
+        ],
+        "title": "AnalysisData"
+      },
+      "AnalysisMeta": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "title": "As Of"
+          },
+          "retry_after_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry After Seconds",
+            "examples": [
+              5
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "as_of"
+        ],
+        "title": "AnalysisMeta"
+      },
+      "AnalysisObservation": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "examples": [
+              "1号艇の通常展示タイムは6.72秒です。"
+            ]
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence Ids",
+            "examples": [
+              [
+                "e1"
+              ]
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "AnalysisObservation"
+      },
+      "AnalysisPayload": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "examples": [
+              "3連単の予測確率は1-3-2が最も高く、8.4%です。"
+            ]
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/AnalysisObservation"
+            },
+            "type": "array",
+            "title": "Observations"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "summary"
+        ],
+        "title": "AnalysisPayload"
+      },
+      "AnalysisResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AnalysisData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AnalysisMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "AnalysisResponse"
+      },
+      "AsOfCountMeta": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "title": "As Of"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "as_of",
+          "count"
+        ],
+        "title": "AsOfCountMeta"
+      },
+      "AsOfMeta": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "title": "As Of"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "as_of"
+        ],
+        "title": "AsOfMeta"
+      },
+      "CountMeta": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "title": "CountMeta"
+      },
+      "EntryResult": {
+        "properties": {
+          "entry_number": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Entry Number"
+          },
+          "finish_order": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 6.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finish Order"
+          },
+          "start_timing": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Timing"
+          },
+          "course": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 6.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course"
+          },
+          "status_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entry_number"
+        ],
+        "title": "EntryResult"
+      },
+      "ErrorDetail": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "invalid_parameter"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "examples": [
+              "limitは1〜120で指定してください。"
+            ]
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "examples": [
+              "req_001"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "request_id"
+        ],
+        "title": "ErrorDetail"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "EvidenceItem": {
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "title": "Evidence Id",
+            "examples": [
+              "e1"
+            ]
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric",
+            "examples": [
+              "exhibition_time_sec"
+            ]
+          },
+          "entry_number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 6.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Number",
+            "examples": [
+              1
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "examples": [
+              6.72
+            ]
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit",
+            "examples": [
+              "sec"
+            ]
+          },
+          "source_table": {
+            "type": "string",
+            "title": "Source Table",
+            "examples": [
+              "entry_previews"
+            ]
+          },
+          "fetch_id": {
+            "type": "string",
+            "title": "Fetch Id",
+            "examples": [
+              "900101"
+            ]
+          },
+          "available_at_utc": {
+            "type": "string",
+            "title": "Available At Utc"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "evidence_id",
+          "metric",
+          "source_table",
+          "fetch_id",
+          "available_at_utc"
+        ],
+        "title": "EvidenceItem"
+      },
+      "EvidenceListData": {
+        "properties": {
+          "prediction_id": {
+            "type": "string",
+            "title": "Prediction Id",
+            "examples": [
+              "pred_001"
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "prediction_id",
+          "items"
+        ],
+        "title": "EvidenceListData"
+      },
+      "EvidenceListResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EvidenceListData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AsOfMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "EvidenceListResponse"
+      },
+      "HealthData": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "default": "ok"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "HealthData"
+      },
+      "HealthMeta": {
+        "properties": {
+          "checked_at_utc": {
+            "type": "string",
+            "title": "Checked At Utc"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "checked_at_utc"
+        ],
+        "title": "HealthMeta"
+      },
+      "HealthResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/HealthData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/HealthMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "HealthResponse"
+      },
+      "OddsData": {
+        "properties": {
+          "race_id": {
+            "type": "string",
+            "title": "Race Id",
+            "examples": [
+              "48201"
+            ]
+          },
+          "fetch_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetch Id",
+            "examples": [
+              "900201"
+            ]
+          },
+          "is_closing": {
+            "type": "boolean",
+            "title": "Is Closing",
+            "default": false
+          },
+          "updated_at_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At Utc"
+          },
+          "available_at_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available At Utc"
+          },
+          "trifectas": {
+            "items": {
+              "$ref": "#/components/schemas/TrifectaOddsItem"
+            },
+            "type": "array",
+            "title": "Trifectas"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "race_id"
+        ],
+        "title": "OddsData"
+      },
+      "OddsResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OddsData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AsOfMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "OddsResponse"
+      },
+      "PayoutItem": {
+        "properties": {
+          "bet_type": {
+            "type": "string",
+            "title": "Bet Type",
+            "examples": [
+              "trifecta"
+            ]
+          },
+          "combination": {
+            "type": "string",
+            "title": "Combination",
+            "examples": [
+              "1-3-2"
+            ]
+          },
+          "payout_yen": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Payout Yen",
+            "examples": [
+              1140
+            ]
+          },
+          "popularity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Popularity",
+            "examples": [
+              3
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bet_type",
+          "combination",
+          "payout_yen"
+        ],
+        "title": "PayoutItem"
+      },
+      "PredictionDetailData": {
+        "properties": {
+          "race_id": {
+            "type": "string",
+            "title": "Race Id",
+            "examples": [
+              "48201"
+            ]
+          },
+          "prediction_id": {
+            "type": "string",
+            "title": "Prediction Id",
+            "examples": [
+              "pred_001"
+            ]
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id",
+            "examples": [
+              "v001_baseline_20261219_010000"
+            ]
+          },
+          "prediction_at_utc": {
+            "type": "string",
+            "title": "Prediction At Utc"
+          },
+          "published_at_utc": {
+            "type": "string",
+            "title": "Published At Utc"
+          },
+          "first_place_probabilities": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 6,
+            "title": "First Place Probabilities"
+          },
+          "trifectas": {
+            "items": {
+              "$ref": "#/components/schemas/TrifectaItem"
+            },
+            "type": "array",
+            "title": "Trifectas"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "race_id",
+          "prediction_id",
+          "run_id",
+          "prediction_at_utc",
+          "published_at_utc",
+          "first_place_probabilities",
+          "trifectas"
+        ],
+        "title": "PredictionDetailData"
+      },
+      "PredictionDetailResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PredictionDetailData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/TrifectaListMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PredictionDetailResponse"
+      },
+      "PredictionSummaryData": {
+        "properties": {
+          "race_id": {
+            "type": "string",
+            "title": "Race Id",
+            "examples": [
+              "48201"
+            ]
+          },
+          "prediction_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prediction Id",
+            "examples": [
+              "pred_001"
+            ]
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id",
+            "examples": [
+              "v001_baseline_20261219_010000"
+            ]
+          },
+          "prediction_at_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prediction At Utc"
+          },
+          "published_at_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At Utc"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ready",
+              "unavailable"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "race_id",
+          "status"
+        ],
+        "title": "PredictionSummaryData"
+      },
+      "PredictionSummaryResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PredictionSummaryData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AsOfMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PredictionSummaryResponse"
+      },
+      "RaceConditions": {
+        "properties": {
+          "is_fixed_entry": {
+            "type": "boolean",
+            "title": "Is Fixed Entry",
+            "default": false
+          },
+          "has_stabilizer": {
+            "type": "boolean",
+            "title": "Has Stabilizer",
+            "default": false
+          },
+          "is_cancelled": {
+            "type": "boolean",
+            "title": "Is Cancelled",
+            "default": false
+          },
+          "withdrawn_entries": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Withdrawn Entries"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RaceConditions"
+      },
+      "RaceDetailData": {
+        "properties": {
+          "race": {
+            "$ref": "#/components/schemas/RaceInfo"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/RaceEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "weather": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RaceWeather"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conditions": {
+            "$ref": "#/components/schemas/RaceConditions"
+          },
+          "prediction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RaceDetailPrediction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "analysis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalysisData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "race",
+          "entries",
+          "conditions"
+        ],
+        "title": "RaceDetailData"
+      },
+      "RaceDetailPrediction": {
+        "properties": {
+          "prediction_id": {
+            "type": "string",
+            "title": "Prediction Id",
+            "examples": [
+              "pred_001"
+            ]
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id",
+            "examples": [
+              "v001_baseline_20261219_010000"
+            ]
+          },
+          "prediction_at_utc": {
+            "type": "string",
+            "title": "Prediction At Utc"
+          },
+          "published_at_utc": {
+            "type": "string",
+            "title": "Published At Utc"
+          },
+          "top_trifectas": {
+            "items": {
+              "$ref": "#/components/schemas/TrifectaItem"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Top Trifectas"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "prediction_id",
+          "run_id",
+          "prediction_at_utc",
+          "published_at_utc",
+          "top_trifectas"
+        ],
+        "title": "RaceDetailPrediction"
+      },
+      "RaceDetailResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RaceDetailData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AsOfMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "RaceDetailResponse"
+      },
+      "RaceEntry": {
+        "properties": {
+          "entry_number": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Entry Number"
+          },
+          "racer_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Racer Number"
+          },
+          "racer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Racer Name"
+          },
+          "average_st": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average St"
+          },
+          "exhibition_time_sec": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exhibition Time Sec"
+          },
+          "exhibition_st": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exhibition St"
+          },
+          "exhibition_course": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 6.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exhibition Course"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entry_number"
+        ],
+        "title": "RaceEntry"
+      },
+      "RaceInfo": {
+        "properties": {
+          "race_id": {
+            "type": "string",
+            "title": "Race Id",
+            "examples": [
+              "48201"
+            ]
+          },
+          "race_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Race Date",
+            "examples": [
+              "2026-12-19"
+            ]
+          },
+          "stadium_number": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Stadium Number",
+            "examples": [
+              24
+            ]
+          },
+          "race_number": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Race Number",
+            "examples": [
+              12
+            ]
+          },
+          "closed_at_utc": {
+            "type": "string",
+            "title": "Closed At Utc"
+          },
+          "race_status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "open",
+              "closed",
+              "finished",
+              "cancelled"
+            ],
+            "title": "Race Status"
+          },
+          "prediction_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ready",
+              "unavailable"
+            ],
+            "title": "Prediction Status"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "examples": [
+              "優勝戦"
+            ]
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance M",
+            "examples": [
+              1800
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "race_id",
+          "race_date",
+          "stadium_number",
+          "race_number",
+          "closed_at_utc",
+          "race_status",
+          "prediction_status"
+        ],
+        "title": "RaceInfo"
+      },
+      "RaceListResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/RaceSummary"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AsOfCountMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "RaceListResponse"
+      },
+      "RaceSummary": {
+        "properties": {
+          "race_id": {
+            "type": "string",
+            "title": "Race Id",
+            "examples": [
+              "48201"
+            ]
+          },
+          "race_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Race Date",
+            "examples": [
+              "2026-12-19"
+            ]
+          },
+          "stadium_number": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Stadium Number",
+            "examples": [
+              24
+            ]
+          },
+          "race_number": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Race Number",
+            "examples": [
+              12
+            ]
+          },
+          "closed_at_utc": {
+            "type": "string",
+            "title": "Closed At Utc"
+          },
+          "race_status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "open",
+              "closed",
+              "finished",
+              "cancelled"
+            ],
+            "title": "Race Status"
+          },
+          "prediction_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ready",
+              "unavailable"
+            ],
+            "title": "Prediction Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "race_id",
+          "race_date",
+          "stadium_number",
+          "race_number",
+          "closed_at_utc",
+          "race_status",
+          "prediction_status"
+        ],
+        "title": "RaceSummary"
+      },
+      "RaceWeather": {
+        "properties": {
+          "wind_speed_mps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wind Speed Mps"
+          },
+          "wave_height_cm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wave Height Cm"
+          },
+          "water_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Temperature C"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RaceWeather"
+      },
+      "ReadyData": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ready",
+            "title": "Status",
+            "default": "ready"
+          },
+          "database": {
+            "type": "string",
+            "const": "ok",
+            "title": "Database",
+            "default": "ok"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ReadyData"
+      },
+      "ReadyResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ReadyData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/HealthMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ReadyResponse"
+      },
+      "ResultData": {
+        "properties": {
+          "race_id": {
+            "type": "string",
+            "title": "Race Id",
+            "examples": [
+              "48201"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "winning_technique": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winning Technique",
+            "examples": [
+              "逃げ"
+            ]
+          },
+          "confirmed_at_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At Utc"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryResult"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "payouts": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutItem"
+            },
+            "type": "array",
+            "title": "Payouts"
+          },
+          "refund_entries": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Refund Entries"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "race_id",
+          "status"
+        ],
+        "title": "ResultData"
+      },
+      "ResultMeta": {
+        "properties": {
+          "checked_at_utc": {
+            "type": "string",
+            "title": "Checked At Utc"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "checked_at_utc"
+        ],
+        "title": "ResultMeta"
+      },
+      "ResultResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ResultData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResultMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ResultResponse"
+      },
+      "Stadium": {
+        "properties": {
+          "stadium_number": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Stadium Number",
+            "examples": [
+              24
+            ]
+          },
+          "stadium_name": {
+            "type": "string",
+            "title": "Stadium Name",
+            "examples": [
+              "大村"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stadium_number",
+          "stadium_name"
+        ],
+        "title": "Stadium"
+      },
+      "StadiumListResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Stadium"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/CountMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "StadiumListResponse"
+      },
+      "TrifectaItem": {
+        "properties": {
+          "combination": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Combination",
+            "examples": [
+              [
+                1,
+                3,
+                2
+              ]
+            ]
+          },
+          "probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Probability",
+            "examples": [
+              0.084
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "combination",
+          "probability"
+        ],
+        "title": "TrifectaItem"
+      },
+      "TrifectaListMeta": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "title": "As Of"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "examples": [
+              120
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "examples": [
+              120
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "as_of",
+          "total",
+          "limit"
+        ],
+        "title": "TrifectaListMeta"
+      },
+      "TrifectaOddsItem": {
+        "properties": {
+          "combination": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Combination",
+            "examples": [
+              [
+                1,
+                3,
+                2
+              ]
+            ]
+          },
+          "odds": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odds",
+            "examples": [
+              11.4
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "combination"
+        ],
+        "title": "TrifectaOddsItem"
+      }
+    }
+  }
+}

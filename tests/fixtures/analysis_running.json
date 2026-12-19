@@ -1,0 +1,13 @@
+{
+  "data": {
+    "analysis_id": null,
+    "prediction_id": "pred_001",
+    "status": "running",
+    "published_at_utc": null,
+    "payload": null
+  },
+  "meta": {
+    "as_of": "2026-12-19T11:35:08Z",
+    "retry_after_seconds": 5
+  }
+}
