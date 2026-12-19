@@ -11,13 +11,27 @@ from boatrace_api.main import app
 FIXED_NOW_UTC = datetime(2026, 12, 19, 11, 36, 0, tzinfo=UTC)
 
 
-class FakeSessionOK:
-    def execute(self, _stmt: object) -> None:
+class FakeResult:
+    def mappings(self) -> "FakeResult":
+        return self
+
+    def first(self) -> None:
         return None
+
+    def all(self) -> list[object]:
+        return []
+
+    def __iter__(self) -> object:
+        return iter(())
+
+
+class FakeSessionOK:
+    def execute(self, _stmt: object, _params: object = None) -> FakeResult:
+        return FakeResult()
 
 
 class FakeSessionDown:
-    def execute(self, _stmt: object) -> None:
+    def execute(self, _stmt: object, _params: object = None) -> None:
         raise OperationalError("SELECT 1", {}, Exception("connection refused"))
 
 

@@ -60,7 +60,17 @@ def test_db_engine() -> Generator[Engine, None, None]:
     schema_sql = SCHEMA_SQL_PATH.read_text(encoding="utf-8")
     with engine.begin() as connection:
         connection.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
-        for table in ("race_programs", "races", "stadiums", "source_fetches"):
+        for table in (
+            "entry_previews",
+            "entry_programs",
+            "race_weather",
+            "race_conditions",
+            "race_entries",
+            "race_programs",
+            "races",
+            "stadiums",
+            "source_fetches",
+        ):
             connection.execute(text(f"DROP TABLE IF EXISTS `{table}`"))
         connection.execute(text("SET FOREIGN_KEY_CHECKS = 1"))
         for statement in schema_sql.split(";"):
@@ -94,7 +104,16 @@ def db_session(test_db_engine: Engine) -> Generator[Session, None, None]:
     session = factory()
     try:
         session.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
-        for table in ("race_programs", "races", "source_fetches"):
+        for table in (
+            "entry_previews",
+            "entry_programs",
+            "race_weather",
+            "race_conditions",
+            "race_entries",
+            "race_programs",
+            "races",
+            "source_fetches",
+        ):
             session.execute(text(f"DELETE FROM `{table}`"))
         session.execute(text("SET FOREIGN_KEY_CHECKS = 1"))
         session.commit()
@@ -162,18 +181,161 @@ def insert_program(
     race_id: int,
     fetch_id: int,
     closed_at_utc: datetime | None,
+    title: str | None = "テストレース",
+    distance_m: int | None = 1800,
 ) -> None:
     session.execute(
         text(
             """
             INSERT INTO race_programs (race_id, fetch_id, closed_at_utc, title, distance_m)
-            VALUES (:race_id, :fetch_id, :closed_at_utc, 'テストレース', 1800)
+            VALUES (:race_id, :fetch_id, :closed_at_utc, :title, :distance_m)
             """
         ),
         {
             "race_id": race_id,
             "fetch_id": fetch_id,
             "closed_at_utc": None if closed_at_utc is None else _naive_utc(closed_at_utc),
+            "title": title,
+            "distance_m": distance_m,
+        },
+    )
+
+
+def insert_entry(session: Session, *, race_id: int, entry_number: int) -> None:
+    session.execute(
+        text(
+            """
+            INSERT INTO race_entries (race_id, entry_number)
+            VALUES (:race_id, :entry_number)
+            """
+        ),
+        {"race_id": race_id, "entry_number": entry_number},
+    )
+
+
+def insert_entry_program(
+    session: Session,
+    *,
+    race_id: int,
+    entry_number: int,
+    fetch_id: int,
+    racer_number: int | None,
+    racer_name: str | None,
+    average_st: float | None,
+) -> None:
+    session.execute(
+        text(
+            """
+            INSERT INTO entry_programs (
+                race_id, entry_number, fetch_id, racer_number, racer_name, average_st
+            ) VALUES (
+                :race_id, :entry_number, :fetch_id, :racer_number, :racer_name, :average_st
+            )
+            """
+        ),
+        {
+            "race_id": race_id,
+            "entry_number": entry_number,
+            "fetch_id": fetch_id,
+            "racer_number": racer_number,
+            "racer_name": racer_name,
+            "average_st": average_st,
+        },
+    )
+
+
+def insert_preview(
+    session: Session,
+    *,
+    race_id: int,
+    entry_number: int,
+    fetch_id: int,
+    exhibition_time_sec: float | None,
+    exhibition_st: float | None,
+    exhibition_course: int | None,
+) -> None:
+    session.execute(
+        text(
+            """
+            INSERT INTO entry_previews (
+                race_id, entry_number, fetch_id,
+                exhibition_time_sec, exhibition_st, exhibition_course
+            ) VALUES (
+                :race_id, :entry_number, :fetch_id,
+                :exhibition_time_sec, :exhibition_st, :exhibition_course
+            )
+            """
+        ),
+        {
+            "race_id": race_id,
+            "entry_number": entry_number,
+            "fetch_id": fetch_id,
+            "exhibition_time_sec": exhibition_time_sec,
+            "exhibition_st": exhibition_st,
+            "exhibition_course": exhibition_course,
+        },
+    )
+
+
+def insert_weather(
+    session: Session,
+    *,
+    race_id: int,
+    fetch_id: int,
+    phase: str,
+    wind_speed_mps: float | None,
+    wave_height_cm: float | None,
+    water_temperature_c: float | None,
+) -> None:
+    session.execute(
+        text(
+            """
+            INSERT INTO race_weather (
+                race_id, fetch_id, phase, wind_speed_mps, wave_height_cm, water_temperature_c
+            ) VALUES (
+                :race_id, :fetch_id, :phase, :wind_speed_mps, :wave_height_cm, :water_temperature_c
+            )
+            """
+        ),
+        {
+            "race_id": race_id,
+            "fetch_id": fetch_id,
+            "phase": phase,
+            "wind_speed_mps": wind_speed_mps,
+            "wave_height_cm": wave_height_cm,
+            "water_temperature_c": water_temperature_c,
+        },
+    )
+
+
+def insert_conditions(
+    session: Session,
+    *,
+    race_id: int,
+    fetch_id: int,
+    is_fixed_entry: bool | None = False,
+    has_stabilizer: bool | None = False,
+    is_cancelled: bool | None = False,
+    withdrawn_entries: str = "[]",
+) -> None:
+    session.execute(
+        text(
+            """
+            INSERT INTO race_conditions (
+                race_id, fetch_id, is_fixed_entry, has_stabilizer, is_cancelled, withdrawn_entries
+            ) VALUES (
+                :race_id, :fetch_id, :is_fixed_entry, :has_stabilizer, :is_cancelled,
+                CAST(:withdrawn_entries AS JSON)
+            )
+            """
+        ),
+        {
+            "race_id": race_id,
+            "fetch_id": fetch_id,
+            "is_fixed_entry": is_fixed_entry,
+            "has_stabilizer": has_stabilizer,
+            "is_cancelled": is_cancelled,
+            "withdrawn_entries": withdrawn_entries,
         },
     )
 

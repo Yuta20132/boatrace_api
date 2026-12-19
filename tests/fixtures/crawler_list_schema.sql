@@ -1,4 +1,4 @@
--- Minimal crawler tables needed to read GET /api/v1/races.
+-- Minimal crawler tables needed to read GET /api/v1/races and race detail.
 -- Applied only to a dedicated test schema, never to the shared collector DB.
 
 SET NAMES utf8mb4;
@@ -39,6 +39,62 @@ CREATE TABLE `race_programs` (
   `closed_at_utc` DATETIME(6) NULL,
   `title` VARCHAR(255) NULL,
   `distance_m` SMALLINT UNSIGNED NULL,
+  PRIMARY KEY (race_id, fetch_id),
+  FOREIGN KEY (fetch_id) REFERENCES source_fetches (id),
+  FOREIGN KEY (race_id) REFERENCES races (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `race_entries` (
+  `race_id` BIGINT UNSIGNED NOT NULL,
+  `entry_number` TINYINT UNSIGNED NOT NULL,
+  PRIMARY KEY (race_id, entry_number),
+  CHECK (entry_number BETWEEN 1 AND 6),
+  FOREIGN KEY (race_id) REFERENCES races (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `entry_programs` (
+  `race_id` BIGINT UNSIGNED NOT NULL,
+  `entry_number` TINYINT UNSIGNED NOT NULL,
+  `fetch_id` BIGINT UNSIGNED NOT NULL,
+  `racer_number` SMALLINT UNSIGNED NULL,
+  `racer_name` VARCHAR(80) NULL,
+  `average_st` DECIMAL(5,3) NULL,
+  PRIMARY KEY (race_id, entry_number, fetch_id),
+  FOREIGN KEY (race_id, entry_number) REFERENCES race_entries (race_id, entry_number),
+  FOREIGN KEY (fetch_id) REFERENCES source_fetches (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `entry_previews` (
+  `race_id` BIGINT UNSIGNED NOT NULL,
+  `entry_number` TINYINT UNSIGNED NOT NULL,
+  `fetch_id` BIGINT UNSIGNED NOT NULL,
+  `exhibition_course` TINYINT UNSIGNED NULL,
+  `exhibition_st` DECIMAL(5,3) NULL,
+  `exhibition_time_sec` DECIMAL(6,3) NULL,
+  PRIMARY KEY (race_id, entry_number, fetch_id),
+  FOREIGN KEY (race_id, entry_number) REFERENCES race_entries (race_id, entry_number),
+  FOREIGN KEY (fetch_id) REFERENCES source_fetches (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `race_weather` (
+  `race_id` BIGINT UNSIGNED NOT NULL,
+  `fetch_id` BIGINT UNSIGNED NOT NULL,
+  `phase` VARCHAR(8) NOT NULL,
+  `wind_speed_mps` SMALLINT UNSIGNED NULL,
+  `wave_height_cm` SMALLINT UNSIGNED NULL,
+  `water_temperature_c` DECIMAL(5,2) NULL,
+  PRIMARY KEY (race_id, phase, fetch_id),
+  FOREIGN KEY (fetch_id) REFERENCES source_fetches (id),
+  FOREIGN KEY (race_id) REFERENCES races (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `race_conditions` (
+  `race_id` BIGINT UNSIGNED NOT NULL,
+  `fetch_id` BIGINT UNSIGNED NOT NULL,
+  `is_fixed_entry` BOOLEAN NULL,
+  `has_stabilizer` BOOLEAN NULL,
+  `is_cancelled` BOOLEAN NULL,
+  `withdrawn_entries` JSON NULL,
   PRIMARY KEY (race_id, fetch_id),
   FOREIGN KEY (fetch_id) REFERENCES source_fetches (id),
   FOREIGN KEY (race_id) REFERENCES races (id)
