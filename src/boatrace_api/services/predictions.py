@@ -14,6 +14,7 @@ from boatrace_api.repositories.predictions import (
     list_prediction_evidence,
     list_trifecta_predictions,
 )
+from boatrace_api.config import get_settings
 from boatrace_api.repositories.races import (
     get_published_conditions,
     get_published_program,
@@ -33,6 +34,10 @@ from boatrace_api.services.races import as_utc_datetime
 
 _COMPLETE_TRIFECTA_COUNT = 120
 _ANALYSIS_STATUSES = {"pending", "running", "ready", "fallback", "failed"}
+
+
+def _adopted_run_id() -> str | None:
+    return get_settings().selected_run_id
 
 
 def _optional_utc(value: Any) -> datetime | None:
@@ -132,7 +137,9 @@ def prediction_status_for_race(
     as_of_utc = as_utc_datetime(as_of).replace(tzinfo=None)
     if _race_blocks_prediction(db, race_id=race_id, as_of_utc=as_of_utc):
         return "unavailable"
-    row = get_latest_published_prediction(db, race_id=race_id, as_of_utc=as_of_utc)
+    row = get_latest_published_prediction(
+        db, race_id=race_id, as_of_utc=as_of_utc, run_id=_adopted_run_id()
+    )
     ready = None if row is None else _ready_prediction(db, row)
     if ready is None:
         return "pending"
@@ -154,7 +161,9 @@ def get_race_prediction_summary(
     if _race_blocks_prediction(db, race_id=race_pk, as_of_utc=as_of_utc):
         return PredictionSummaryData(race_id=str(race_pk), status="unavailable")
 
-    row = get_latest_published_prediction(db, race_id=race_pk, as_of_utc=as_of_utc)
+    row = get_latest_published_prediction(
+        db, race_id=race_pk, as_of_utc=as_of_utc, run_id=_adopted_run_id()
+    )
     ready = None if row is None else _ready_prediction(db, row)
     if ready is None:
         return PredictionSummaryData(race_id=str(race_pk), status="pending")
@@ -176,7 +185,9 @@ def get_prediction_detail(
     db: Session, *, prediction_id: str, as_of: datetime, limit: int
 ) -> tuple[PredictionDetailData, int] | None:
     as_of_utc = as_utc_datetime(as_of).replace(tzinfo=None)
-    row = get_published_prediction(db, prediction_id=prediction_id, as_of_utc=as_of_utc)
+    row = get_published_prediction(
+        db, prediction_id=prediction_id, as_of_utc=as_of_utc, run_id=_adopted_run_id()
+    )
     if row is None:
         return None
     ready = _ready_prediction(db, row)
@@ -210,7 +221,9 @@ def get_prediction_analysis(
     db: Session, *, prediction_id: str, as_of: datetime
 ) -> tuple[AnalysisData, int | None] | None:
     as_of_utc = as_utc_datetime(as_of).replace(tzinfo=None)
-    prediction = get_published_prediction(db, prediction_id=prediction_id, as_of_utc=as_of_utc)
+    prediction = get_published_prediction(
+        db, prediction_id=prediction_id, as_of_utc=as_of_utc, run_id=_adopted_run_id()
+    )
     if (
         prediction is None
         or _ready_prediction(db, prediction) is None
@@ -252,7 +265,9 @@ def get_prediction_evidence(
     db: Session, *, prediction_id: str, as_of: datetime
 ) -> EvidenceListData | None:
     as_of_utc = as_utc_datetime(as_of).replace(tzinfo=None)
-    prediction = get_published_prediction(db, prediction_id=prediction_id, as_of_utc=as_of_utc)
+    prediction = get_published_prediction(
+        db, prediction_id=prediction_id, as_of_utc=as_of_utc, run_id=_adopted_run_id()
+    )
     if (
         prediction is None
         or _ready_prediction(db, prediction) is None
@@ -291,7 +306,9 @@ def get_race_detail_prediction(
         return None, None, status
 
     as_of_utc = as_utc_datetime(as_of).replace(tzinfo=None)
-    row = get_latest_published_prediction(db, race_id=race_id, as_of_utc=as_of_utc)
+    row = get_latest_published_prediction(
+        db, race_id=race_id, as_of_utc=as_of_utc, run_id=_adopted_run_id()
+    )
     ready = None if row is None else _ready_prediction(db, row)
     if ready is None:
         return None, None, "pending"

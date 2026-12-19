@@ -1,5 +1,6 @@
 """Result queries against published crawler rows."""
 
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import text
@@ -29,6 +30,7 @@ FROM (
         ON sf.id = r.fetch_id
     WHERE r.race_id = :race_id
       AND sf.available_at_utc IS NOT NULL
+      AND (:as_of_utc IS NULL OR sf.available_at_utc <= :as_of_utc)
 ) AS ranked
 WHERE ranked.version_rank = 1
 """
@@ -50,8 +52,17 @@ ORDER BY bet_type, item_index
 """
 
 
-def get_latest_published_result(db: Session, race_id: int) -> dict[str, Any] | None:
-    row = db.execute(text(_LATEST_PUBLISHED_RESULT_SQL), {"race_id": race_id}).mappings().first()
+def get_latest_published_result(
+    db: Session, race_id: int, as_of_utc: datetime | None = None
+) -> dict[str, Any] | None:
+    row = (
+        db.execute(
+            text(_LATEST_PUBLISHED_RESULT_SQL),
+            {"race_id": race_id, "as_of_utc": as_of_utc},
+        )
+        .mappings()
+        .first()
+    )
     return dict(row) if row is not None else None
 
 

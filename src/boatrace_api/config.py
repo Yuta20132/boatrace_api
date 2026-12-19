@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     db_name: str = "boatrace"
     db_user: str = "boatrace_ro"
     db_password: str = ""
+    adopted_run_id: str = ""
+
+    @property
+    def selected_run_id(self) -> str | None:
+        value = self.adopted_run_id.strip()
+        return value or None
 
     @property
     def database_url(self) -> str:
