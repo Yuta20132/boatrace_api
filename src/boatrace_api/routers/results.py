@@ -1,10 +1,11 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, status
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from boatrace_api.dependencies import get_db, get_now_utc, require_auth
-from boatrace_api.errors import APIError, COMMON_ERROR_RESPONSES
+from boatrace_api.errors import APIError, COMMON_ERROR_RESPONSES, raise_database_unavailable
 from boatrace_api.schemas.result import ResultMeta, ResultResponse
 from boatrace_api.services.results import get_race_result_data
 
@@ -27,7 +28,10 @@ def get_race_result(
     db: Session = Depends(get_db),
     now_utc: datetime = Depends(get_now_utc),
 ) -> ResultResponse:
-    result = get_race_result_data(db, race_id=race_id)
+    try:
+        result = get_race_result_data(db, race_id=race_id)
+    except SQLAlchemyError as exc:
+        raise_database_unavailable(exc)
     if result is None:
         raise APIError(
             status_code=status.HTTP_404_NOT_FOUND,

@@ -5,6 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
+from boatrace_api.config import get_settings
+from boatrace_api.database import dispose_engine
 from boatrace_api.dependencies import get_db, get_now_utc, require_auth
 from boatrace_api.main import app
 
@@ -76,6 +78,54 @@ def test_ready_db_unavailable(client: TestClient) -> None:
             "request_id": "req_db_down",
         }
     }
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/api/v1/races?date=2026-12-19",
+        "/api/v1/races/48201",
+        "/api/v1/races/48201/odds",
+        "/api/v1/races/48201/result",
+    ],
+)
+def test_data_routes_db_unavailable_return_503(client: TestClient, url: str) -> None:
+    app.dependency_overrides[get_db] = lambda: FakeSessionDown()
+    response = client.get(url, headers={"X-Request-ID": "req_db_down"})
+    assert response.status_code == 503
+    assert response.json() == {
+        "error": {
+            "code": "database_unavailable",
+            "message": "データベースに接続できません。",
+            "request_id": "req_db_down",
+        }
+    }
+    assert "data" not in response.json()
+
+
+def test_list_races_unreachable_database_returns_503(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DB_HOST", "127.0.0.1")
+    monkeypatch.setenv("DB_PORT", "1")
+    monkeypatch.setenv("DB_NAME", "boatrace_api_test")
+    monkeypatch.setenv("DB_USER", "boatrace_test")
+    monkeypatch.setenv("DB_PASSWORD", "boatrace_test")
+    get_settings.cache_clear()
+    dispose_engine()
+    app.dependency_overrides[get_now_utc] = lambda: FIXED_NOW_UTC
+    app.dependency_overrides[require_auth] = lambda: None
+    try:
+        with TestClient(app) as test_client:
+            response = test_client.get(
+                "/api/v1/races?date=2026-12-19",
+                headers={"X-Request-ID": "req_db_down"},
+            )
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "database_unavailable"
+        assert "data" not in response.json()
+    finally:
+        app.dependency_overrides.clear()
+        dispose_engine()
+        get_settings.cache_clear()
 
 
 def test_stadiums(client: TestClient) -> None:

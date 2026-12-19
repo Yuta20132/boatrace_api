@@ -1,12 +1,12 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from boatrace_api.dependencies import get_db, get_now_utc
-from boatrace_api.errors import APIError, COMMON_ERROR_RESPONSES
+from boatrace_api.errors import COMMON_ERROR_RESPONSES, raise_database_unavailable
 from boatrace_api.schemas.common import (
     HealthData,
     HealthMeta,
@@ -45,11 +45,7 @@ def get_ready(
     try:
         db.execute(text("SELECT 1"))
     except SQLAlchemyError as exc:
-        raise APIError(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            code="database_unavailable",
-            message="データベースに接続できません。",
-        ) from exc
+        raise_database_unavailable(exc)
     return ReadyResponse(
         data=ReadyData(status="ready", database="ok"),
         meta=HealthMeta(checked_at_utc=now_utc),
