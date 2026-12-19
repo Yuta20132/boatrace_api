@@ -5,7 +5,9 @@ from sqlalchemy.orm import Session
 
 from boatrace_api.dependencies import get_as_of, get_db, require_auth
 from boatrace_api.errors import APIError, COMMON_ERROR_RESPONSES
+from boatrace_api.schemas.common import AsOfMeta
 from boatrace_api.schemas.odds import OddsResponse
+from boatrace_api.services.odds import get_race_odds_data
 
 router = APIRouter(tags=["odds"], dependencies=[Depends(require_auth)])
 
@@ -21,9 +23,14 @@ def get_race_odds(
     as_of: datetime = Depends(get_as_of),
     db: Session = Depends(get_db),
 ) -> OddsResponse:
-    _ = (as_of, db)
-    raise APIError(
-        status_code=status.HTTP_404_NOT_FOUND,
-        code="not_found",
-        message=f"レース {race_id} は見つかりません。",
+    odds = get_race_odds_data(db, race_id=race_id, as_of=as_of)
+    if odds is None:
+        raise APIError(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="not_found",
+            message=f"レース {race_id} は見つかりません。",
+        )
+    return OddsResponse(
+        data=odds,
+        meta=AsOfMeta(as_of=as_of),
     )
