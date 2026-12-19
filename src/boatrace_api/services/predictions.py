@@ -14,7 +14,11 @@ from boatrace_api.repositories.predictions import (
     list_prediction_evidence,
     list_trifecta_predictions,
 )
-from boatrace_api.repositories.races import get_published_conditions, get_race
+from boatrace_api.repositories.races import (
+    get_published_conditions,
+    get_published_program,
+    get_race,
+)
 from boatrace_api.schemas.analysis import AnalysisData, AnalysisPayload
 from boatrace_api.schemas.common import PredictionStatus
 from boatrace_api.schemas.prediction import (
@@ -47,9 +51,45 @@ def _probability(value: Any) -> float:
     return float(value)
 
 
-def _race_cancelled(db: Session, *, race_id: int, as_of_utc: datetime) -> bool:
+def _withdrawn_entries(value: Any) -> list[int]:
+    if value is None:
+        return []
+    parsed = json.loads(value) if isinstance(value, str) else value
+    if not isinstance(parsed, list):
+        return []
+    return [int(item) for item in parsed]
+
+
+def _race_blocks_prediction(db: Session, *, race_id: int, as_of_utc: datetime) -> bool:
     conditions = get_published_conditions(db, race_id=race_id, as_of_utc=as_of_utc)
-    return _as_bool(conditions["is_cancelled"]) if conditions else False
+    if conditions is None:
+        return False
+    return _as_bool(conditions["is_cancelled"]) or bool(
+        _withdrawn_entries(conditions["withdrawn_entries"])
+    )
+
+
+def _deadline_changed(
+    db: Session, *, race_id: int, as_of_utc: datetime, prediction_closed_at: Any
+) -> bool:
+    program = get_published_program(db, race_id=race_id, as_of_utc=as_of_utc)
+    if program is None or program["closed_at_utc"] is None or prediction_closed_at is None:
+        return False
+    return as_utc_datetime(program["closed_at_utc"]) != as_utc_datetime(prediction_closed_at)
+
+
+def _prediction_is_current(
+    db: Session, row: dict[str, Any], *, as_of_utc: datetime
+) -> bool:
+    race_id = int(row["race_id"])
+    if _race_blocks_prediction(db, race_id=race_id, as_of_utc=as_of_utc):
+        return False
+    return not _deadline_changed(
+        db,
+        race_id=race_id,
+        as_of_utc=as_of_utc,
+        prediction_closed_at=row.get("closed_at_utc"),
+    )
 
 
 def _complete_trifectas(rows: list[dict[str, Any]]) -> list[TrifectaItem] | None:
@@ -90,11 +130,14 @@ def prediction_status_for_race(
     db: Session, *, race_id: int, as_of: datetime
 ) -> PredictionStatus:
     as_of_utc = as_utc_datetime(as_of).replace(tzinfo=None)
-    if _race_cancelled(db, race_id=race_id, as_of_utc=as_of_utc):
+    if _race_blocks_prediction(db, race_id=race_id, as_of_utc=as_of_utc):
         return "unavailable"
     row = get_latest_published_prediction(db, race_id=race_id, as_of_utc=as_of_utc)
-    if row is None or _ready_prediction(db, row) is None:
+    ready = None if row is None else _ready_prediction(db, row)
+    if ready is None:
         return "pending"
+    if not _prediction_is_current(db, ready[0], as_of_utc=as_of_utc):
+        return "unavailable"
     return "ready"
 
 
@@ -108,13 +151,15 @@ def get_race_prediction_summary(
         return None
 
     as_of_utc = as_utc_datetime(as_of).replace(tzinfo=None)
-    if _race_cancelled(db, race_id=race_pk, as_of_utc=as_of_utc):
+    if _race_blocks_prediction(db, race_id=race_pk, as_of_utc=as_of_utc):
         return PredictionSummaryData(race_id=str(race_pk), status="unavailable")
 
     row = get_latest_published_prediction(db, race_id=race_pk, as_of_utc=as_of_utc)
     ready = None if row is None else _ready_prediction(db, row)
     if ready is None:
         return PredictionSummaryData(race_id=str(race_pk), status="pending")
+    if not _prediction_is_current(db, ready[0], as_of_utc=as_of_utc):
+        return PredictionSummaryData(race_id=str(race_pk), status="unavailable")
 
     prediction, _trifectas = ready
     return PredictionSummaryData(
@@ -135,7 +180,7 @@ def get_prediction_detail(
     if row is None:
         return None
     ready = _ready_prediction(db, row)
-    if ready is None:
+    if ready is None or not _prediction_is_current(db, ready[0], as_of_utc=as_of_utc):
         return None
     prediction, trifectas = ready
     return (
@@ -166,7 +211,11 @@ def get_prediction_analysis(
 ) -> tuple[AnalysisData, int | None] | None:
     as_of_utc = as_utc_datetime(as_of).replace(tzinfo=None)
     prediction = get_published_prediction(db, prediction_id=prediction_id, as_of_utc=as_of_utc)
-    if prediction is None or _ready_prediction(db, prediction) is None:
+    if (
+        prediction is None
+        or _ready_prediction(db, prediction) is None
+        or not _prediction_is_current(db, prediction, as_of_utc=as_of_utc)
+    ):
         return None
 
     row = get_latest_analysis(db, prediction_id)
@@ -204,7 +253,11 @@ def get_prediction_evidence(
 ) -> EvidenceListData | None:
     as_of_utc = as_utc_datetime(as_of).replace(tzinfo=None)
     prediction = get_published_prediction(db, prediction_id=prediction_id, as_of_utc=as_of_utc)
-    if prediction is None or _ready_prediction(db, prediction) is None:
+    if (
+        prediction is None
+        or _ready_prediction(db, prediction) is None
+        or not _prediction_is_current(db, prediction, as_of_utc=as_of_utc)
+    ):
         return None
 
     items: list[EvidenceItem] = []

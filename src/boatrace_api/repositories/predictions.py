@@ -20,7 +20,8 @@ SELECT
     ranked.race_id,
     ranked.run_id,
     ranked.prediction_at_utc,
-    ranked.published_at_utc
+    ranked.published_at_utc,
+    ranked.closed_at_utc
 FROM (
     SELECT
         p.prediction_id,
@@ -28,6 +29,7 @@ FROM (
         p.run_id,
         p.prediction_at_utc,
         p.published_at_utc,
+        p.closed_at_utc,
         ROW_NUMBER() OVER (
             ORDER BY p.prediction_at_utc DESC, p.published_at_utc DESC, p.prediction_id DESC
         ) AS version_rank
@@ -41,7 +43,7 @@ WHERE ranked.version_rank = 1
 """
 
 _PREDICTION_BY_ID_SQL = """
-SELECT prediction_id, race_id, run_id, prediction_at_utc, published_at_utc, mode
+SELECT prediction_id, race_id, run_id, prediction_at_utc, published_at_utc, closed_at_utc, mode
 FROM prediction_sets
 WHERE prediction_id = :prediction_id
   AND mode = 'live'

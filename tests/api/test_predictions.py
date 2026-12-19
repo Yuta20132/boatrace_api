@@ -281,3 +281,75 @@ def test_dropped_prediction_tables_stay_pending_or_not_found(
     assert summary.json()["data"]["status"] == "pending"
     missing = prediction_client.get("/api/v1/predictions/pred_001")
     assert missing.status_code == 404
+
+
+def test_withdrawn_race_without_prediction_is_unavailable(
+    prediction_client: TestClient, db_session: Session
+) -> None:
+    insert_fetch(db_session, fetch_id=1, available_at_utc=datetime(2026, 12, 19, 2, 0, tzinfo=UTC))
+    insert_race(db_session, race_id=48201, race_date="2026-12-19", stadium_number=24, race_number=12)
+    insert_program(
+        db_session,
+        race_id=48201,
+        fetch_id=1,
+        closed_at_utc=datetime(2026, 12, 19, 11, 40, tzinfo=UTC),
+    )
+    insert_conditions(db_session, race_id=48201, fetch_id=1, withdrawn_entries="[2]")
+    db_session.commit()
+
+    summary = prediction_client.get("/api/v1/races/48201/predictions")
+    detail = prediction_client.get("/api/v1/races/48201")
+    assert summary.status_code == 200
+    assert summary.json()["data"]["status"] == "unavailable"
+    assert detail.json()["data"]["race"]["prediction_status"] == "unavailable"
+    assert detail.json()["data"]["prediction"] is None
+    assert detail.json()["data"]["analysis"] is None
+
+
+def test_deadline_change_hides_saved_prediction(
+    prediction_client: TestClient, db_session: Session
+) -> None:
+    _seed_race(db_session)
+    _create_prediction_tables(db_session)
+    try:
+        _insert_complete_prediction(db_session)
+        insert_fetch(
+            db_session, fetch_id=2, available_at_utc=datetime(2026, 12, 19, 11, 36, tzinfo=UTC)
+        )
+        insert_program(
+            db_session,
+            race_id=48201,
+            fetch_id=2,
+            closed_at_utc=datetime(2026, 12, 19, 11, 50, tzinfo=UTC),
+        )
+        db_session.commit()
+
+        summary = prediction_client.get("/api/v1/races/48201/predictions")
+        stale = prediction_client.get("/api/v1/predictions/pred_001")
+        detail = prediction_client.get("/api/v1/races/48201")
+        assert summary.status_code == 200
+        assert summary.json()["data"]["status"] == "unavailable"
+        assert summary.json()["data"]["prediction_id"] is None
+        assert stale.status_code == 404
+        assert detail.json()["data"]["race"]["prediction_status"] == "unavailable"
+        assert detail.json()["data"]["prediction"] is None
+    finally:
+        _drop_prediction_tables(db_session)
+
+
+def test_historical_as_of_does_not_poll_analysis(
+    prediction_client: TestClient, db_session: Session
+) -> None:
+    _seed_race(db_session)
+    _create_prediction_tables(db_session)
+    try:
+        _insert_complete_prediction(db_session)
+        response = prediction_client.get(
+            "/api/v1/predictions/pred_001/analysis",
+            params={"as_of": "2026-12-19T11:35:30Z"},
+        )
+        assert response.status_code == 200
+        assert response.json()["data"]["status"] == "pending"
+        assert response.json()["meta"]["retry_after_seconds"] is None
+    finally:
+        _drop_prediction_tables(db_session)
