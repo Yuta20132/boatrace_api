@@ -6,8 +6,11 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from boatrace_api.repositories.races import list_published_races
+from boatrace_api.repositories.results import get_latest_published_result
 from boatrace_api.schemas.common import RaceStatus
 from boatrace_api.schemas.race import RaceSummary
+
+_CANCELLED_RESULT_STATUSES = {"cancelled", "canceled", "void", "中止", "不成立"}
 
 
 def as_utc_datetime(value: datetime) -> datetime:
@@ -20,6 +23,33 @@ def race_status_from_deadline(*, as_of: datetime, closed_at_utc: datetime) -> Ra
     if as_of < closed_at_utc:
         return "open"
     return "closed"
+
+
+def _result_is_cancelled(result_status: Any) -> bool:
+    if result_status is None:
+        return False
+    label = str(result_status).strip()
+    return label.lower() in _CANCELLED_RESULT_STATUSES or label in _CANCELLED_RESULT_STATUSES
+
+
+def race_status_for_race(
+    db: Session,
+    *,
+    race_id: int,
+    as_of: datetime,
+    closed_at_utc: datetime,
+    cancelled: bool,
+) -> RaceStatus:
+    if cancelled:
+        return "cancelled"
+    result_row = get_latest_published_result(
+        db, race_id, as_of_utc=as_utc_datetime(as_of).replace(tzinfo=None)
+    )
+    if result_row is not None:
+        if _result_is_cancelled(result_row.get("result_status")):
+            return "cancelled"
+        return "finished"
+    return race_status_from_deadline(as_of=as_of, closed_at_utc=closed_at_utc)
 
 
 def _to_summary(db: Session, row: dict[str, Any], as_of: datetime) -> RaceSummary:
@@ -37,10 +67,12 @@ def _to_summary(db: Session, row: dict[str, Any], as_of: datetime) -> RaceSummar
         stadium_number=int(row["stadium_number"]),
         race_number=int(row["race_number"]),
         closed_at_utc=closed_at_utc,
-        race_status=(
-            "cancelled"
-            if cancelled
-            else race_status_from_deadline(as_of=as_of, closed_at_utc=closed_at_utc)
+        race_status=race_status_for_race(
+            db,
+            race_id=race_id,
+            as_of=as_of,
+            closed_at_utc=closed_at_utc,
+            cancelled=cancelled,
         ),
         prediction_status=prediction_status_for_race(db, race_id=race_id, as_of=as_of),
     )

@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from boatrace_api.dependencies import get_db, get_now_utc, require_auth
 from boatrace_api.main import app
 from boatrace_api.schemas.race import RaceListResponse
-from tests.conftest import insert_fetch, insert_program, insert_race
+from tests.conftest import insert_fetch, insert_program, insert_race, insert_race_result
 
 FIXED_NOW_UTC = datetime(2026, 12, 19, 11, 36, 0, tzinfo=UTC)
 
@@ -113,3 +113,52 @@ def test_unpublished_rows_are_excluded_from_list(
     assert len(data) == 1
     assert data[0]["closed_at_utc"] == "2026-12-19T11:40:00Z"
     assert data[0]["prediction_status"] == "pending"
+
+
+def test_closed_race_without_result_stays_closed(
+    list_client: TestClient, db_session: Session
+) -> None:
+    _seed_race_day(db_session)
+    response = list_client.get("/api/v1/races?date=2026-12-19&stadium_number=12")
+    assert response.status_code == 200
+    assert response.json()["data"][0]["race_id"] == "48101"
+    assert response.json()["data"][0]["race_status"] == "closed"
+
+
+def test_published_result_marks_race_finished(
+    list_client: TestClient, db_session: Session
+) -> None:
+    _seed_race_day(db_session)
+    insert_fetch(
+        db_session, fetch_id=2, available_at_utc=datetime(2026, 12, 19, 11, 30, tzinfo=UTC)
+    )
+    insert_race_result(
+        db_session, race_id=48101, fetch_id=2, technique_label="逃げ", result_status="finished"
+    )
+    db_session.commit()
+
+    finished = list_client.get("/api/v1/races?date=2026-12-19&stadium_number=12")
+    before_result = list_client.get(
+        "/api/v1/races",
+        params={
+            "date": "2026-12-19",
+            "stadium_number": 12,
+            "as_of": "2026-12-19T11:20:00Z",
+        },
+    )
+    assert finished.json()["data"][0]["race_status"] == "finished"
+    assert before_result.json()["data"][0]["race_status"] == "closed"
+
+
+def test_unpublished_result_does_not_mark_race_finished(
+    list_client: TestClient, db_session: Session
+) -> None:
+    _seed_race_day(db_session)
+    insert_fetch(db_session, fetch_id=2, available_at_utc=None)
+    insert_race_result(
+        db_session, race_id=48101, fetch_id=2, technique_label="逃げ", result_status="finished"
+    )
+    db_session.commit()
+
+    response = list_client.get("/api/v1/races?date=2026-12-19&stadium_number=12")
+    assert response.json()["data"][0]["race_status"] == "closed"

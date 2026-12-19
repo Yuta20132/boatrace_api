@@ -16,6 +16,7 @@ from tests.conftest import (
     insert_preview,
     insert_program,
     insert_race,
+    insert_race_result,
     insert_weather,
 )
 
@@ -209,3 +210,23 @@ def test_prediction_and_analysis_are_null(
     assert response.status_code == 200
     assert response.json()["data"]["prediction"] is None
     assert response.json()["data"]["analysis"] is None
+
+
+def test_published_result_marks_detail_finished(
+    detail_client: TestClient, db_session: Session
+) -> None:
+    _seed_published_race(db_session)
+    insert_fetch(
+        db_session, fetch_id=3, available_at_utc=datetime(2026, 12, 19, 11, 30, tzinfo=UTC)
+    )
+    insert_race_result(
+        db_session, race_id=48201, fetch_id=3, technique_label="逃げ", result_status="finished"
+    )
+    db_session.commit()
+
+    current = detail_client.get("/api/v1/races/48201")
+    historical = detail_client.get(
+        "/api/v1/races/48201", params={"as_of": "2026-12-19T11:20:00Z"}
+    )
+    assert current.json()["data"]["race"]["race_status"] == "finished"
+    assert historical.json()["data"]["race"]["race_status"] == "open"

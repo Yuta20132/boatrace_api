@@ -22,7 +22,7 @@ from boatrace_api.schemas.race import (
     RaceWeather,
 )
 from boatrace_api.services.predictions import get_race_detail_prediction
-from boatrace_api.services.races import as_utc_datetime, race_status_from_deadline
+from boatrace_api.services.races import as_utc_datetime, race_status_for_race
 
 
 def _optional_float(value: Any) -> float | None:
@@ -90,10 +90,12 @@ def get_race_detail_data(
     entry_rows = list_published_entries(db, race_id=race_pk, as_of_utc=as_of_naive)
 
     is_cancelled = _as_bool(conditions_row["is_cancelled"]) if conditions_row else False
-    race_status = (
-        "cancelled"
-        if is_cancelled
-        else race_status_from_deadline(as_of=as_of_utc, closed_at_utc=closed_at_utc)
+    race_status = race_status_for_race(
+        db,
+        race_id=race_pk,
+        as_of=as_of_utc,
+        closed_at_utc=closed_at_utc,
+        cancelled=is_cancelled,
     )
     prediction, analysis, prediction_status = get_race_detail_prediction(
         db, race_id=race_pk, as_of=as_of_utc

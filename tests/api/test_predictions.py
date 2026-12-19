@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from boatrace_api.config import get_settings
 from boatrace_api.dependencies import get_db, get_now_utc, require_auth
 from boatrace_api.main import app
 from boatrace_api.schemas.analysis import AnalysisResponse
@@ -108,7 +109,14 @@ def _drop_prediction_tables(session: Session) -> None:
     session.commit()
 
 
-def _insert_complete_prediction(session: Session) -> None:
+def _insert_complete_prediction(
+    session: Session,
+    *,
+    prediction_id: str = "pred_001",
+    run_id: str = "v001_baseline_20261219_010000",
+    prediction_at_utc: str = "2026-12-19 11:35:00",
+    published_at_utc: str = "2026-12-19 11:35:04",
+) -> None:
     session.execute(
         text(
             """
@@ -116,13 +124,18 @@ def _insert_complete_prediction(session: Session) -> None:
                 prediction_id, race_id, run_id, prediction_at_utc, closed_at_utc,
                 input_hash, mode, published_at_utc
             ) VALUES (
-                'pred_001', 48201, 'v001_baseline_20261219_010000',
-                '2026-12-19 11:35:00', '2026-12-19 11:40:00',
-                :input_hash, 'live', '2026-12-19 11:35:04'
+                :prediction_id, 48201, :run_id, :prediction_at_utc, '2026-12-19 11:40:00',
+                :input_hash, 'live', :published_at_utc
             )
             """
         ),
-        {"input_hash": "a" * 64},
+        {
+            "prediction_id": prediction_id,
+            "run_id": run_id,
+            "prediction_at_utc": prediction_at_utc,
+            "published_at_utc": published_at_utc,
+            "input_hash": "a" * 64,
+        },
     )
     combinations = list(permutations(range(1, 7), 3))
     remaining = 1.0
@@ -140,11 +153,12 @@ def _insert_complete_prediction(session: Session) -> None:
                 INSERT INTO trifecta_predictions (
                     prediction_id, first_entry, second_entry, third_entry, probability
                 ) VALUES (
-                    'pred_001', :first_entry, :second_entry, :third_entry, :probability
+                    :prediction_id, :first_entry, :second_entry, :third_entry, :probability
                 )
                 """
             ),
             {
+                "prediction_id": prediction_id,
                 "first_entry": first,
                 "second_entry": second,
                 "third_entry": third,
@@ -352,4 +366,39 @@ def test_historical_as_of_does_not_poll_analysis(
         assert response.json()["data"]["status"] == "pending"
         assert response.json()["meta"]["retry_after_seconds"] is None
     finally:
+        _drop_prediction_tables(db_session)
+
+
+def test_adopted_run_id_hides_other_live_predictions(
+    prediction_client: TestClient,
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _seed_race(db_session)
+    _create_prediction_tables(db_session)
+    monkeypatch.setenv("ADOPTED_RUN_ID", "v001_baseline_20261219_010000")
+    get_settings.cache_clear()
+    try:
+        _insert_complete_prediction(db_session)
+        _insert_complete_prediction(
+            db_session,
+            prediction_id="pred_other",
+            run_id="v002_other_20261219_020000",
+            prediction_at_utc="2026-12-19 11:35:30",
+            published_at_utc="2026-12-19 11:35:34",
+        )
+
+        summary = prediction_client.get("/api/v1/races/48201/predictions")
+        adopted = prediction_client.get("/api/v1/predictions/pred_001")
+        other = prediction_client.get("/api/v1/predictions/pred_other")
+        detail = prediction_client.get("/api/v1/races/48201")
+        assert summary.status_code == 200
+        assert summary.json()["data"]["status"] == "ready"
+        assert summary.json()["data"]["prediction_id"] == "pred_001"
+        assert summary.json()["data"]["run_id"] == "v001_baseline_20261219_010000"
+        assert adopted.status_code == 200
+        assert other.status_code == 404
+        assert detail.json()["data"]["prediction"]["prediction_id"] == "pred_001"
+    finally:
+        get_settings.cache_clear()
         _drop_prediction_tables(db_session)

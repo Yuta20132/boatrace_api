@@ -38,6 +38,7 @@ FROM (
       AND p.mode = 'live'
       AND p.published_at_utc IS NOT NULL
       AND p.published_at_utc <= :as_of_utc
+      AND (:run_id IS NULL OR p.run_id = :run_id)
 ) AS ranked
 WHERE ranked.version_rank = 1
 """
@@ -49,6 +50,7 @@ WHERE prediction_id = :prediction_id
   AND mode = 'live'
   AND published_at_utc IS NOT NULL
   AND published_at_utc <= :as_of_utc
+  AND (:run_id IS NULL OR run_id = :run_id)
 """
 
 _TRIFECTAS_SQL = """
@@ -80,14 +82,14 @@ def table_exists(db: Session, table_name: str) -> bool:
 
 
 def get_latest_published_prediction(
-    db: Session, *, race_id: int, as_of_utc: datetime
+    db: Session, *, race_id: int, as_of_utc: datetime, run_id: str | None = None
 ) -> dict[str, Any] | None:
     if not table_exists(db, "prediction_sets"):
         return None
     row = (
         db.execute(
             text(_LATEST_PREDICTION_SQL),
-            {"race_id": race_id, "as_of_utc": as_of_utc},
+            {"race_id": race_id, "as_of_utc": as_of_utc, "run_id": run_id},
         )
         .mappings()
         .first()
@@ -96,14 +98,14 @@ def get_latest_published_prediction(
 
 
 def get_published_prediction(
-    db: Session, *, prediction_id: str, as_of_utc: datetime
+    db: Session, *, prediction_id: str, as_of_utc: datetime, run_id: str | None = None
 ) -> dict[str, Any] | None:
     if not table_exists(db, "prediction_sets"):
         return None
     row = (
         db.execute(
             text(_PREDICTION_BY_ID_SQL),
-            {"prediction_id": prediction_id, "as_of_utc": as_of_utc},
+            {"prediction_id": prediction_id, "as_of_utc": as_of_utc, "run_id": run_id},
         )
         .mappings()
         .first()
