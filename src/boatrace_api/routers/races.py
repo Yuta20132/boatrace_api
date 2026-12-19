@@ -1,10 +1,11 @@
 from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from boatrace_api.dependencies import get_as_of, get_db, require_auth
-from boatrace_api.errors import APIError, COMMON_ERROR_RESPONSES
+from boatrace_api.errors import APIError, COMMON_ERROR_RESPONSES, raise_database_unavailable
 from boatrace_api.schemas.common import AsOfCountMeta, AsOfMeta
 from boatrace_api.schemas.race import RaceDetailResponse, RaceListResponse
 from boatrace_api.services.race_detail import get_race_detail_data
@@ -35,12 +36,15 @@ def list_races(
     as_of: datetime = Depends(get_as_of),
     db: Session = Depends(get_db),
 ) -> RaceListResponse:
-    races = list_races_for_date(
-        db,
-        race_date=date,
-        stadium_number=stadium_number,
-        as_of=as_of,
-    )
+    try:
+        races = list_races_for_date(
+            db,
+            race_date=date,
+            stadium_number=stadium_number,
+            as_of=as_of,
+        )
+    except SQLAlchemyError as exc:
+        raise_database_unavailable(exc)
     return RaceListResponse(
         data=races,
         meta=AsOfCountMeta(as_of=as_of, count=len(races)),
@@ -58,7 +62,10 @@ def get_race_detail(
     as_of: datetime = Depends(get_as_of),
     db: Session = Depends(get_db),
 ) -> RaceDetailResponse:
-    detail = get_race_detail_data(db, race_id=race_id, as_of=as_of)
+    try:
+        detail = get_race_detail_data(db, race_id=race_id, as_of=as_of)
+    except SQLAlchemyError as exc:
+        raise_database_unavailable(exc)
     if detail is None:
         raise APIError(
             status_code=status.HTTP_404_NOT_FOUND,

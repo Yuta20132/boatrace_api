@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, NoReturn
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -38,6 +38,17 @@ COMMON_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
         "description": "データベース接続障害 (database_unavailable)",
     },
 }
+
+
+def raise_database_unavailable(exc: Exception | None = None) -> NoReturn:
+    error = APIError(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        code="database_unavailable",
+        message="データベースに接続できません。",
+    )
+    if exc is None:
+        raise error
+    raise error from exc
 
 
 def _get_request_id(request: Request) -> str:
