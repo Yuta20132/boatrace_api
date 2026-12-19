@@ -58,7 +58,7 @@ jobs:
       - name: Run pytest
         run: |
           set -o pipefail
-          uv run pytest -q | tee pytest.log
+          uv run python -m pytest -q | tee pytest.log
           if grep -Eq '[0-9]+ skipped' pytest.log; then
             echo "Dedicated-schema tests were skipped."
             exit 1
