@@ -7,6 +7,7 @@ from boatrace_api.dependencies import get_as_of, get_db, require_auth
 from boatrace_api.errors import APIError, COMMON_ERROR_RESPONSES
 from boatrace_api.schemas.common import AsOfCountMeta
 from boatrace_api.schemas.race import RaceDetailResponse, RaceListResponse
+from boatrace_api.services.races import list_races_for_date
 
 router = APIRouter(tags=["races"], dependencies=[Depends(require_auth)])
 
@@ -33,10 +34,15 @@ def list_races(
     as_of: datetime = Depends(get_as_of),
     db: Session = Depends(get_db),
 ) -> RaceListResponse:
-    _ = (date, stadium_number, db)
+    races = list_races_for_date(
+        db,
+        race_date=date,
+        stadium_number=stadium_number,
+        as_of=as_of,
+    )
     return RaceListResponse(
-        data=[],
-        meta=AsOfCountMeta(as_of=as_of, count=0),
+        data=races,
+        meta=AsOfCountMeta(as_of=as_of, count=len(races)),
     )
 
 
