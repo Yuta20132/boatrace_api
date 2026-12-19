@@ -1,9 +1,12 @@
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from boatrace_api.dependencies import get_db, require_auth
+from boatrace_api.dependencies import get_db, get_now_utc, require_auth
 from boatrace_api.errors import APIError, COMMON_ERROR_RESPONSES
-from boatrace_api.schemas.result import ResultResponse
+from boatrace_api.schemas.result import ResultMeta, ResultResponse
+from boatrace_api.services.results import get_race_result_data
 
 router = APIRouter(tags=["results"], dependencies=[Depends(require_auth)])
 
@@ -22,10 +25,16 @@ router = APIRouter(tags=["results"], dependencies=[Depends(require_auth)])
 def get_race_result(
     race_id: str,
     db: Session = Depends(get_db),
+    now_utc: datetime = Depends(get_now_utc),
 ) -> ResultResponse:
-    _ = db
-    raise APIError(
-        status_code=status.HTTP_404_NOT_FOUND,
-        code="not_found",
-        message=f"レース {race_id} は見つかりません。",
+    result = get_race_result_data(db, race_id=race_id)
+    if result is None:
+        raise APIError(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="not_found",
+            message=f"レース {race_id} は見つかりません。",
+        )
+    return ResultResponse(
+        data=result,
+        meta=ResultMeta(checked_at_utc=now_utc),
     )

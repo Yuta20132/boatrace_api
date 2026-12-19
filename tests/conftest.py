@@ -61,6 +61,9 @@ def test_db_engine() -> Generator[Engine, None, None]:
     with engine.begin() as connection:
         connection.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
         for table in (
+            "payouts",
+            "entry_results",
+            "race_results",
             "trifecta_odds",
             "odds_snapshots",
             "entry_previews",
@@ -107,6 +110,9 @@ def db_session(test_db_engine: Engine) -> Generator[Session, None, None]:
     try:
         session.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
         for table in (
+            "payouts",
+            "entry_results",
+            "race_results",
             "trifecta_odds",
             "odds_snapshots",
             "entry_previews",
@@ -402,6 +408,101 @@ def insert_trifecta_odds(
             "second_entry": second_entry,
             "third_entry": third_entry,
             "odds": odds,
+        },
+    )
+
+
+def insert_race_result(
+    session: Session,
+    *,
+    race_id: int,
+    fetch_id: int,
+    technique_label: str | None,
+    refund_entries: str = "[]",
+    result_status: str | None = "finished",
+) -> None:
+    session.execute(
+        text(
+            """
+            INSERT INTO race_results (
+                race_id, fetch_id, technique_label, refund_entries, result_status
+            ) VALUES (
+                :race_id, :fetch_id, :technique_label, CAST(:refund_entries AS JSON), :result_status
+            )
+            """
+        ),
+        {
+            "race_id": race_id,
+            "fetch_id": fetch_id,
+            "technique_label": technique_label,
+            "refund_entries": refund_entries,
+            "result_status": result_status,
+        },
+    )
+
+
+def insert_entry_result(
+    session: Session,
+    *,
+    race_id: int,
+    entry_number: int,
+    fetch_id: int,
+    actual_course: int | None,
+    actual_st: float | None,
+    place_code: int | None,
+    place_label: str | None = None,
+) -> None:
+    session.execute(
+        text(
+            """
+            INSERT INTO entry_results (
+                race_id, entry_number, fetch_id, actual_course, actual_st, place_code, place_label
+            ) VALUES (
+                :race_id, :entry_number, :fetch_id, :actual_course, :actual_st, :place_code, :place_label
+            )
+            """
+        ),
+        {
+            "race_id": race_id,
+            "entry_number": entry_number,
+            "fetch_id": fetch_id,
+            "actual_course": actual_course,
+            "actual_st": actual_st,
+            "place_code": place_code,
+            "place_label": place_label,
+        },
+    )
+
+
+def insert_payout(
+    session: Session,
+    *,
+    race_id: int,
+    fetch_id: int,
+    bet_type: str,
+    item_index: int,
+    combination: str | None,
+    amount_yen: int | None,
+    popularity: int | None,
+) -> None:
+    session.execute(
+        text(
+            """
+            INSERT INTO payouts (
+                race_id, fetch_id, bet_type, item_index, combination, amount_yen, popularity
+            ) VALUES (
+                :race_id, :fetch_id, :bet_type, :item_index, :combination, :amount_yen, :popularity
+            )
+            """
+        ),
+        {
+            "race_id": race_id,
+            "fetch_id": fetch_id,
+            "bet_type": bet_type,
+            "item_index": item_index,
+            "combination": combination,
+            "amount_yen": amount_yen,
+            "popularity": popularity,
         },
     )
 

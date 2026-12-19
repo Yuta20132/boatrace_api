@@ -1,4 +1,4 @@
--- Minimal crawler tables needed to read GET /api/v1/races and race detail.
+-- Minimal crawler tables needed to read race list, detail, odds, and results.
 -- Applied only to a dedicated test schema, never to the shared collector DB.
 
 SET NAMES utf8mb4;
@@ -124,4 +124,40 @@ CREATE TABLE `trifecta_odds` (
   FOREIGN KEY (race_id, first_entry) REFERENCES race_entries (race_id, entry_number),
   FOREIGN KEY (race_id, second_entry) REFERENCES race_entries (race_id, entry_number),
   FOREIGN KEY (race_id, third_entry) REFERENCES race_entries (race_id, entry_number)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `race_results` (
+  `race_id` BIGINT UNSIGNED NOT NULL,
+  `fetch_id` BIGINT UNSIGNED NOT NULL,
+  `technique_label` VARCHAR(32) NULL,
+  `refund_entries` JSON NULL,
+  `result_status` VARCHAR(24) NULL,
+  PRIMARY KEY (race_id, fetch_id),
+  FOREIGN KEY (fetch_id) REFERENCES source_fetches (id),
+  FOREIGN KEY (race_id) REFERENCES races (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `entry_results` (
+  `race_id` BIGINT UNSIGNED NOT NULL,
+  `entry_number` TINYINT UNSIGNED NOT NULL,
+  `fetch_id` BIGINT UNSIGNED NOT NULL,
+  `actual_course` TINYINT UNSIGNED NULL,
+  `actual_st` DECIMAL(5,3) NULL,
+  `place_code` TINYINT UNSIGNED NULL,
+  `place_label` VARCHAR(32) NULL,
+  PRIMARY KEY (race_id, entry_number, fetch_id),
+  FOREIGN KEY (race_id, fetch_id) REFERENCES race_results (race_id, fetch_id),
+  FOREIGN KEY (race_id, entry_number) REFERENCES race_entries (race_id, entry_number)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `payouts` (
+  `race_id` BIGINT UNSIGNED NOT NULL,
+  `fetch_id` BIGINT UNSIGNED NOT NULL,
+  `bet_type` VARCHAR(24) NOT NULL,
+  `item_index` SMALLINT UNSIGNED NOT NULL,
+  `combination` VARCHAR(16) NULL,
+  `amount_yen` INT UNSIGNED NULL,
+  `popularity` SMALLINT UNSIGNED NULL,
+  PRIMARY KEY (race_id, fetch_id, bet_type, item_index),
+  FOREIGN KEY (race_id, fetch_id) REFERENCES race_results (race_id, fetch_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
