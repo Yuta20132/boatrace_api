@@ -5,8 +5,9 @@ from sqlalchemy.orm import Session
 
 from boatrace_api.dependencies import get_as_of, get_db, require_auth
 from boatrace_api.errors import APIError, COMMON_ERROR_RESPONSES
-from boatrace_api.schemas.common import AsOfCountMeta
+from boatrace_api.schemas.common import AsOfCountMeta, AsOfMeta
 from boatrace_api.schemas.race import RaceDetailResponse, RaceListResponse
+from boatrace_api.services.race_detail import get_race_detail_data
 from boatrace_api.services.races import list_races_for_date
 
 router = APIRouter(tags=["races"], dependencies=[Depends(require_auth)])
@@ -57,9 +58,14 @@ def get_race_detail(
     as_of: datetime = Depends(get_as_of),
     db: Session = Depends(get_db),
 ) -> RaceDetailResponse:
-    _ = (as_of, db)
-    raise APIError(
-        status_code=status.HTTP_404_NOT_FOUND,
-        code="not_found",
-        message=f"レース {race_id} は見つかりません。",
+    detail = get_race_detail_data(db, race_id=race_id, as_of=as_of)
+    if detail is None:
+        raise APIError(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="not_found",
+            message=f"レース {race_id} は見つかりません。",
+        )
+    return RaceDetailResponse(
+        data=detail,
+        meta=AsOfMeta(as_of=as_of),
     )

@@ -10,20 +10,20 @@ from boatrace_api.schemas.common import RaceStatus
 from boatrace_api.schemas.race import RaceSummary
 
 
-def _as_utc_datetime(value: datetime) -> datetime:
+def as_utc_datetime(value: datetime) -> datetime:
     if value.tzinfo is None or value.utcoffset() is None:
         return value.replace(tzinfo=UTC)
     return value.astimezone(UTC)
 
 
-def _race_status(*, as_of: datetime, closed_at_utc: datetime) -> RaceStatus:
+def race_status_from_deadline(*, as_of: datetime, closed_at_utc: datetime) -> RaceStatus:
     if as_of < closed_at_utc:
         return "open"
     return "closed"
 
 
 def _to_summary(row: dict[str, Any], as_of: datetime) -> RaceSummary:
-    closed_at_utc = _as_utc_datetime(row["closed_at_utc"])
+    closed_at_utc = as_utc_datetime(row["closed_at_utc"])
     race_date = row["race_date"]
     if not isinstance(race_date, date):
         race_date = date.fromisoformat(str(race_date))
@@ -33,7 +33,7 @@ def _to_summary(row: dict[str, Any], as_of: datetime) -> RaceSummary:
         stadium_number=int(row["stadium_number"]),
         race_number=int(row["race_number"]),
         closed_at_utc=closed_at_utc,
-        race_status=_race_status(as_of=as_of, closed_at_utc=closed_at_utc),
+        race_status=race_status_from_deadline(as_of=as_of, closed_at_utc=closed_at_utc),
         # Prediction tables are not part of the crawler schema yet.
         prediction_status="pending",
     )
@@ -46,7 +46,7 @@ def list_races_for_date(
     stadium_number: int | None,
     as_of: datetime,
 ) -> list[RaceSummary]:
-    as_of_utc = _as_utc_datetime(as_of)
+    as_of_utc = as_utc_datetime(as_of)
     rows = list_published_races(
         db,
         race_date=race_date,

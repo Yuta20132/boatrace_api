@@ -1,0 +1,142 @@
+"""Assemble race detail from published crawler rows."""
+
+import json
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from boatrace_api.repositories.races import (
+    get_published_conditions,
+    get_published_preview_weather,
+    get_published_program,
+    get_race,
+    list_published_entries,
+)
+from boatrace_api.schemas.race import (
+    RaceConditions,
+    RaceDetailData,
+    RaceEntry,
+    RaceInfo,
+    RaceWeather,
+)
+from boatrace_api.services.races import as_utc_datetime, race_status_from_deadline
+
+
+def _optional_float(value: Any) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, Decimal):
+        return float(value)
+    return float(value)
+
+
+def _optional_int(value: Any) -> int | None:
+    if value is None:
+        return None
+    return int(value)
+
+
+def _optional_str(value: Any) -> str | None:
+    if value is None:
+        return None
+    return str(value)
+
+
+def _as_bool(value: Any) -> bool:
+    return bool(value) if value is not None else False
+
+
+def _withdrawn_entries(value: Any) -> list[int]:
+    if value is None:
+        return []
+    parsed = json.loads(value) if isinstance(value, str) else value
+    if not isinstance(parsed, list):
+        return []
+    return [int(item) for item in parsed]
+
+
+def _race_date(value: Any) -> date:
+    if isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value))
+
+
+def get_race_detail_data(
+    db: Session,
+    *,
+    race_id: str,
+    as_of: datetime,
+) -> RaceDetailData | None:
+    if not race_id.isdigit():
+        return None
+
+    race_pk = int(race_id)
+    race_row = get_race(db, race_pk)
+    if race_row is None:
+        return None
+
+    as_of_utc = as_utc_datetime(as_of)
+    as_of_naive = as_of_utc.replace(tzinfo=None)
+    program = get_published_program(db, race_id=race_pk, as_of_utc=as_of_naive)
+    if program is None or program["closed_at_utc"] is None:
+        return None
+
+    closed_at_utc = as_utc_datetime(program["closed_at_utc"])
+    conditions_row = get_published_conditions(db, race_id=race_pk, as_of_utc=as_of_naive)
+    weather_row = get_published_preview_weather(db, race_id=race_pk, as_of_utc=as_of_naive)
+    entry_rows = list_published_entries(db, race_id=race_pk, as_of_utc=as_of_naive)
+
+    is_cancelled = _as_bool(conditions_row["is_cancelled"]) if conditions_row else False
+    race_status = (
+        "cancelled"
+        if is_cancelled
+        else race_status_from_deadline(as_of=as_of_utc, closed_at_utc=closed_at_utc)
+    )
+
+    return RaceDetailData(
+        race=RaceInfo(
+            race_id=str(race_row["race_id"]),
+            race_date=_race_date(race_row["race_date"]),
+            stadium_number=int(race_row["stadium_number"]),
+            race_number=int(race_row["race_number"]),
+            closed_at_utc=closed_at_utc,
+            race_status=race_status,
+            prediction_status="pending",
+            title=program["title"],
+            distance_m=_optional_int(program["distance_m"]),
+        ),
+        entries=[
+            RaceEntry(
+                entry_number=int(row["entry_number"]),
+                racer_number=_optional_str(row["racer_number"]),
+                racer_name=row["racer_name"],
+                average_st=_optional_float(row["average_st"]),
+                exhibition_time_sec=_optional_float(row["exhibition_time_sec"]),
+                exhibition_st=_optional_float(row["exhibition_st"]),
+                exhibition_course=_optional_int(row["exhibition_course"]),
+            )
+            for row in entry_rows
+        ],
+        weather=(
+            None
+            if weather_row is None
+            else RaceWeather(
+                wind_speed_mps=_optional_float(weather_row["wind_speed_mps"]),
+                wave_height_cm=_optional_float(weather_row["wave_height_cm"]),
+                water_temperature_c=_optional_float(weather_row["water_temperature_c"]),
+            )
+        ),
+        conditions=RaceConditions(
+            is_fixed_entry=_as_bool(conditions_row["is_fixed_entry"]) if conditions_row else False,
+            has_stabilizer=_as_bool(conditions_row["has_stabilizer"]) if conditions_row else False,
+            is_cancelled=is_cancelled,
+            withdrawn_entries=(
+                _withdrawn_entries(conditions_row["withdrawn_entries"]) if conditions_row else []
+            ),
+        ),
+        prediction=None,
+        analysis=None,
+        warnings=[],
+    )
