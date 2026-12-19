@@ -99,3 +99,29 @@ CREATE TABLE `race_conditions` (
   FOREIGN KEY (fetch_id) REFERENCES source_fetches (id),
   FOREIGN KEY (race_id) REFERENCES races (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `odds_snapshots` (
+  `race_id` BIGINT UNSIGNED NOT NULL,
+  `fetch_id` BIGINT UNSIGNED NOT NULL,
+  `source_updated_at_utc` DATETIME(6) NULL,
+  `is_closing` BOOLEAN NULL,
+  `page_kind` VARCHAR(16) NOT NULL DEFAULT 'odds3t',
+  PRIMARY KEY (race_id, fetch_id),
+  FOREIGN KEY (fetch_id) REFERENCES source_fetches (id),
+  FOREIGN KEY (race_id) REFERENCES races (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `trifecta_odds` (
+  `race_id` BIGINT UNSIGNED NOT NULL,
+  `fetch_id` BIGINT UNSIGNED NOT NULL,
+  `first_entry` TINYINT UNSIGNED NOT NULL,
+  `second_entry` TINYINT UNSIGNED NOT NULL,
+  `third_entry` TINYINT UNSIGNED NOT NULL,
+  `odds` DECIMAL(10,2) NULL,
+  PRIMARY KEY (race_id, fetch_id, first_entry, second_entry, third_entry),
+  CHECK (first_entry <> second_entry AND second_entry <> third_entry AND first_entry <> third_entry),
+  FOREIGN KEY (race_id, fetch_id) REFERENCES odds_snapshots (race_id, fetch_id),
+  FOREIGN KEY (race_id, first_entry) REFERENCES race_entries (race_id, entry_number),
+  FOREIGN KEY (race_id, second_entry) REFERENCES race_entries (race_id, entry_number),
+  FOREIGN KEY (race_id, third_entry) REFERENCES race_entries (race_id, entry_number)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

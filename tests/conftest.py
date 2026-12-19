@@ -61,6 +61,8 @@ def test_db_engine() -> Generator[Engine, None, None]:
     with engine.begin() as connection:
         connection.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
         for table in (
+            "trifecta_odds",
+            "odds_snapshots",
             "entry_previews",
             "entry_programs",
             "race_weather",
@@ -105,6 +107,8 @@ def db_session(test_db_engine: Engine) -> Generator[Session, None, None]:
     try:
         session.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
         for table in (
+            "trifecta_odds",
+            "odds_snapshots",
             "entry_previews",
             "entry_programs",
             "race_weather",
@@ -336,6 +340,68 @@ def insert_conditions(
             "has_stabilizer": has_stabilizer,
             "is_cancelled": is_cancelled,
             "withdrawn_entries": withdrawn_entries,
+        },
+    )
+
+
+def insert_odds_snapshot(
+    session: Session,
+    *,
+    race_id: int,
+    fetch_id: int,
+    source_updated_at_utc: datetime | None,
+    is_closing: bool | None = False,
+    page_kind: str = "odds3t",
+) -> None:
+    session.execute(
+        text(
+            """
+            INSERT INTO odds_snapshots (
+                race_id, fetch_id, source_updated_at_utc, is_closing, page_kind
+            ) VALUES (
+                :race_id, :fetch_id, :source_updated_at_utc, :is_closing, :page_kind
+            )
+            """
+        ),
+        {
+            "race_id": race_id,
+            "fetch_id": fetch_id,
+            "source_updated_at_utc": (
+                None if source_updated_at_utc is None else _naive_utc(source_updated_at_utc)
+            ),
+            "is_closing": is_closing,
+            "page_kind": page_kind,
+        },
+    )
+
+
+def insert_trifecta_odds(
+    session: Session,
+    *,
+    race_id: int,
+    fetch_id: int,
+    first_entry: int,
+    second_entry: int,
+    third_entry: int,
+    odds: float | None,
+) -> None:
+    session.execute(
+        text(
+            """
+            INSERT INTO trifecta_odds (
+                race_id, fetch_id, first_entry, second_entry, third_entry, odds
+            ) VALUES (
+                :race_id, :fetch_id, :first_entry, :second_entry, :third_entry, :odds
+            )
+            """
+        ),
+        {
+            "race_id": race_id,
+            "fetch_id": fetch_id,
+            "first_entry": first_entry,
+            "second_entry": second_entry,
+            "third_entry": third_entry,
+            "odds": odds,
         },
     )
 
