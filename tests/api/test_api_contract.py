@@ -87,6 +87,10 @@ def test_ready_db_unavailable(client: TestClient) -> None:
         "/api/v1/races/48201",
         "/api/v1/races/48201/odds",
         "/api/v1/races/48201/result",
+        "/api/v1/races/48201/predictions",
+        "/api/v1/predictions/pred_001",
+        "/api/v1/predictions/pred_001/analysis",
+        "/api/v1/predictions/pred_001/evidence",
     ],
 )
 def test_data_routes_db_unavailable_return_503(client: TestClient, url: str) -> None:

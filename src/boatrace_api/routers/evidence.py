@@ -1,11 +1,14 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, status
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from boatrace_api.dependencies import get_as_of, get_db, require_auth
-from boatrace_api.errors import APIError, COMMON_ERROR_RESPONSES
+from boatrace_api.errors import APIError, COMMON_ERROR_RESPONSES, raise_database_unavailable
+from boatrace_api.schemas.common import AsOfMeta
 from boatrace_api.schemas.prediction import EvidenceListResponse
+from boatrace_api.services.predictions import get_prediction_evidence as load_prediction_evidence
 
 router = APIRouter(tags=["evidence"], dependencies=[Depends(require_auth)])
 
@@ -21,9 +24,17 @@ def get_prediction_evidence(
     as_of: datetime = Depends(get_as_of),
     db: Session = Depends(get_db),
 ) -> EvidenceListResponse:
-    _ = (as_of, db)
-    raise APIError(
-        status_code=status.HTTP_404_NOT_FOUND,
-        code="not_found",
-        message=f"予測 {prediction_id} は見つかりません。",
+    try:
+        evidence = load_prediction_evidence(db, prediction_id=prediction_id, as_of=as_of)
+    except SQLAlchemyError as exc:
+        raise_database_unavailable(exc)
+    if evidence is None:
+        raise APIError(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="not_found",
+            message=f"予測 {prediction_id} は見つかりません。",
+        )
+    return EvidenceListResponse(
+        data=evidence,
+        meta=AsOfMeta(as_of=as_of),
     )
