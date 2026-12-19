@@ -27,4 +27,4 @@ packages = ["src/boatrace_api"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
