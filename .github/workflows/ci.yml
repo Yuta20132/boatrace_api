@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-root-password --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      TEST_DB_HOST: 127.0.0.1
+      TEST_DB_PORT: "3306"
+      TEST_DB_NAME: boatrace_api_test
+      TEST_DB_USER: boatrace_test
+      TEST_DB_PASSWORD: boatrace_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install project
+        run: uv sync --frozen
+
+      - name: Create dedicated test schema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mysql-client
+          mysql --protocol=tcp -h 127.0.0.1 -P 3306 -uroot -pci-root-password <<'SQL'
+          CREATE DATABASE IF NOT EXISTS boatrace_api_test
+            CHARACTER SET utf8mb4
+            COLLATE utf8mb4_unicode_ci;
+          CREATE USER IF NOT EXISTS 'boatrace_test'@'%'
+            IDENTIFIED WITH mysql_native_password BY 'boatrace_test';
+          GRANT ALL PRIVILEGES ON boatrace_api_test.* TO 'boatrace_test'@'%';
+          FLUSH PRIVILEGES;
+          SQL
+
+      - name: Run pytest
+        run: |
+          set -o pipefail
+          uv run pytest -q | tee pytest.log
+          if grep -Eq '[0-9]+ skipped' pytest.log; then
+            echo "Dedicated-schema tests were skipped."
+            exit 1
+          fi
