@@ -22,20 +22,27 @@ def race_status_from_deadline(*, as_of: datetime, closed_at_utc: datetime) -> Ra
     return "closed"
 
 
-def _to_summary(row: dict[str, Any], as_of: datetime) -> RaceSummary:
+def _to_summary(db: Session, row: dict[str, Any], as_of: datetime) -> RaceSummary:
     closed_at_utc = as_utc_datetime(row["closed_at_utc"])
     race_date = row["race_date"]
     if not isinstance(race_date, date):
         race_date = date.fromisoformat(str(race_date))
+    cancelled = bool(row.get("is_cancelled"))
+    race_id = int(row["race_id"])
+    from boatrace_api.services.predictions import prediction_status_for_race
+
     return RaceSummary(
-        race_id=str(row["race_id"]),
+        race_id=str(race_id),
         race_date=race_date,
         stadium_number=int(row["stadium_number"]),
         race_number=int(row["race_number"]),
         closed_at_utc=closed_at_utc,
-        race_status=race_status_from_deadline(as_of=as_of, closed_at_utc=closed_at_utc),
-        # Prediction tables are not part of the crawler schema yet.
-        prediction_status="pending",
+        race_status=(
+            "cancelled"
+            if cancelled
+            else race_status_from_deadline(as_of=as_of, closed_at_utc=closed_at_utc)
+        ),
+        prediction_status=prediction_status_for_race(db, race_id=race_id, as_of=as_of),
     )
 
 
@@ -53,4 +60,4 @@ def list_races_for_date(
         stadium_number=stadium_number,
         as_of_utc=as_of_utc.replace(tzinfo=None),
     )
-    return [_to_summary(row, as_of_utc) for row in rows]
+    return [_to_summary(db, row, as_of_utc) for row in rows]

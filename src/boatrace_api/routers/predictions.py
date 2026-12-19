@@ -1,13 +1,20 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from boatrace_api.dependencies import get_as_of, get_db, require_auth
-from boatrace_api.errors import APIError, COMMON_ERROR_RESPONSES
+from boatrace_api.errors import APIError, COMMON_ERROR_RESPONSES, raise_database_unavailable
+from boatrace_api.schemas.common import AsOfMeta
 from boatrace_api.schemas.prediction import (
     PredictionDetailResponse,
     PredictionSummaryResponse,
+    TrifectaListMeta,
+)
+from boatrace_api.services.predictions import (
+    get_prediction_detail as load_prediction_detail,
+    get_race_prediction_summary as load_race_prediction_summary,
 )
 
 router = APIRouter(tags=["predictions"], dependencies=[Depends(require_auth)])
@@ -24,11 +31,19 @@ def get_race_prediction_summary(
     as_of: datetime = Depends(get_as_of),
     db: Session = Depends(get_db),
 ) -> PredictionSummaryResponse:
-    _ = (as_of, db)
-    raise APIError(
-        status_code=status.HTTP_404_NOT_FOUND,
-        code="not_found",
-        message=f"レース {race_id} は見つかりません。",
+    try:
+        summary = load_race_prediction_summary(db, race_id=race_id, as_of=as_of)
+    except SQLAlchemyError as exc:
+        raise_database_unavailable(exc)
+    if summary is None:
+        raise APIError(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="not_found",
+            message=f"レース {race_id} は見つかりません。",
+        )
+    return PredictionSummaryResponse(
+        data=summary,
+        meta=AsOfMeta(as_of=as_of),
     )
 
 
@@ -49,9 +64,18 @@ def get_prediction_detail(
     as_of: datetime = Depends(get_as_of),
     db: Session = Depends(get_db),
 ) -> PredictionDetailResponse:
-    _ = (limit, as_of, db)
-    raise APIError(
-        status_code=status.HTTP_404_NOT_FOUND,
-        code="not_found",
-        message=f"予測 {prediction_id} は見つかりません。",
+    try:
+        detail = load_prediction_detail(db, prediction_id=prediction_id, as_of=as_of, limit=limit)
+    except SQLAlchemyError as exc:
+        raise_database_unavailable(exc)
+    if detail is None:
+        raise APIError(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="not_found",
+            message=f"予測 {prediction_id} は見つかりません。",
+        )
+    data, total = detail
+    return PredictionDetailResponse(
+        data=data,
+        meta=TrifectaListMeta(as_of=as_of, total=total, limit=limit),
     )

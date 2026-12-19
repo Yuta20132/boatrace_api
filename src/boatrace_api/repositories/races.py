@@ -19,7 +19,8 @@ SELECT
     r.race_date,
     r.stadium_number,
     r.race_number,
-    latest.closed_at_utc
+    latest.closed_at_utc,
+    latest_conditions.is_cancelled
 FROM races AS r
 INNER JOIN (
     SELECT
@@ -50,6 +51,34 @@ INNER JOIN (
       AND ranked.closed_at_utc IS NOT NULL
 ) AS latest
     ON latest.race_id = r.id
+LEFT JOIN (
+    SELECT
+        ranked.race_id,
+        ranked.is_cancelled
+    FROM (
+        SELECT
+            c.race_id,
+            c.is_cancelled,
+            ROW_NUMBER() OVER (
+                PARTITION BY c.race_id
+                ORDER BY sf.available_at_utc DESC, c.fetch_id DESC
+            ) AS version_rank
+        FROM race_conditions AS c
+        INNER JOIN source_fetches AS sf
+            ON sf.id = c.fetch_id
+        INNER JOIN races AS race_filter
+            ON race_filter.id = c.race_id
+        WHERE race_filter.race_date = :race_date
+          AND sf.available_at_utc IS NOT NULL
+          AND sf.available_at_utc <= :as_of_utc
+          AND (
+            :stadium_number IS NULL
+            OR race_filter.stadium_number = :stadium_number
+          )
+    ) AS ranked
+    WHERE ranked.version_rank = 1
+) AS latest_conditions
+    ON latest_conditions.race_id = r.id
 WHERE r.race_date = :race_date
   AND (
     :stadium_number IS NULL

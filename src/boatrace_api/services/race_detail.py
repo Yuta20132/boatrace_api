@@ -21,6 +21,7 @@ from boatrace_api.schemas.race import (
     RaceInfo,
     RaceWeather,
 )
+from boatrace_api.services.predictions import get_race_detail_prediction
 from boatrace_api.services.races import as_utc_datetime, race_status_from_deadline
 
 
@@ -94,6 +95,9 @@ def get_race_detail_data(
         if is_cancelled
         else race_status_from_deadline(as_of=as_of_utc, closed_at_utc=closed_at_utc)
     )
+    prediction, analysis, prediction_status = get_race_detail_prediction(
+        db, race_id=race_pk, as_of=as_of_utc
+    )
 
     return RaceDetailData(
         race=RaceInfo(
@@ -103,7 +107,7 @@ def get_race_detail_data(
             race_number=int(race_row["race_number"]),
             closed_at_utc=closed_at_utc,
             race_status=race_status,
-            prediction_status="pending",
+            prediction_status=prediction_status,
             title=program["title"],
             distance_m=_optional_int(program["distance_m"]),
         ),
@@ -136,7 +140,7 @@ def get_race_detail_data(
                 _withdrawn_entries(conditions_row["withdrawn_entries"]) if conditions_row else []
             ),
         ),
-        prediction=None,
-        analysis=None,
+        prediction=prediction,
+        analysis=analysis,
         warnings=[],
     )
