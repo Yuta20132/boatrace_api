@@ -278,3 +278,25 @@ def get_published_conditions(
         db.execute(text(_LATEST_CONDITIONS_SQL), _params(race_id, as_of_utc)).mappings().first()
     )
     return dict(row) if row is not None else None
+
+
+def list_racer_entries(db: Session, racer_number: int, as_of_utc: datetime) -> list[dict[str, Any]]:
+    # Check the latest published version of each boat, including replacements.
+    query = text("""
+        SELECT DISTINCT r.id AS race_id, r.race_date, r.stadium_number, r.race_number,
+               ep.racer_name
+        FROM entry_programs ep
+        JOIN races r ON r.id = ep.race_id
+        JOIN source_fetches sf ON sf.id = ep.fetch_id
+        WHERE ep.racer_number = :racer_number AND sf.available_at_utc <= :as_of
+          AND NOT EXISTS (
+            SELECT 1 FROM entry_programs newer
+            JOIN source_fetches ns ON ns.id = newer.fetch_id
+            WHERE newer.race_id = ep.race_id AND newer.entry_number = ep.entry_number
+              AND ns.available_at_utc <= :as_of
+              AND (ns.available_at_utc, newer.fetch_id) > (sf.available_at_utc, ep.fetch_id)
+          )
+        ORDER BY r.race_date DESC, r.race_number DESC, r.id DESC
+    """)
+    rows = db.execute(query, {"racer_number": racer_number, "as_of": as_of_utc})
+    return [dict(row) for row in rows.mappings()]

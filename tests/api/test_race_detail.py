@@ -230,3 +230,30 @@ def test_published_result_marks_detail_finished(
     )
     assert current.json()["data"]["race"]["race_status"] == "finished"
     assert historical.json()["data"]["race"]["race_status"] == "open"
+
+
+def test_racer_uses_latest_published_entries(detail_client: TestClient, db_session: Session) -> None:
+    _seed_published_race(db_session)
+    for fetch_id, number, published in [(91, 4320, FIXED_NOW_UTC), (92, 4999, None)]:
+        insert_fetch(db_session, fetch_id=fetch_id, available_at_utc=published)
+        insert_entry_program(
+            db_session, race_id=48201, entry_number=1, fetch_id=fetch_id,
+            racer_number=number, racer_name="更新後", average_st=None,
+        )
+    db_session.commit()
+    assert detail_client.get("/api/v1/racers/4999").status_code == 404
+    assert detail_client.get("/api/v1/racers/4320").json()["data"] == {
+        "racer_number": "4320",
+        "racer_name": "更新後",
+        "races": [{
+            "race_id": "48201", "race_date": "2026-12-19", "stadium_number": 24,
+            "stadium_name": "大村", "race_number": 12,
+        }],
+    }
+    insert_fetch(db_session, fetch_id=93, available_at_utc=FIXED_NOW_UTC)
+    insert_entry_program(
+        db_session, race_id=48201, entry_number=1, fetch_id=93,
+        racer_number=4999, racer_name="交代", average_st=None,
+    )
+    db_session.commit()
+    assert detail_client.get("/api/v1/racers/4320").status_code == 404

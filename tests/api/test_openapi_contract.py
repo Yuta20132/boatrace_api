@@ -6,6 +6,7 @@ from boatrace_api.main import app
 OPENAPI_PATH = Path(__file__).resolve().parents[2] / "docs" / "openapi.json"
 
 EXPECTED_PATHS = {
+    "/api/v1/racers/{racer_number}",
     "/api/v1/health",
     "/api/v1/paper/history",
     "/api/v1/races/{race_id}/paper-predictions",
