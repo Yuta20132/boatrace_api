@@ -20,7 +20,8 @@ def decisions(
     settlement = ""
     fields = ""
     if race_id is None and table_exists(db, "paper_settlements"):
-        settlement = """LEFT JOIN paper_settlements s ON s.prediction_id=p.prediction_id
+        settlement = """LEFT JOIN paper_settlements s
+            ON s.prediction_id COLLATE utf8mb4_bin = p.prediction_id COLLATE utf8mb4_bin
             AND s.settled_at_utc<=:at AND s.settled_at_utc>=p.closed_at_utc"""
         fields = ",s.settled_at_utc,s.outcome,s.returned_per_bet_yen"
     scope = (
@@ -32,7 +33,8 @@ def decisions(
         SELECT r.id AS race_id,r.stadium_number,r.race_date,r.race_number,
                p.prediction_id,p.published_at_utc,d.family,d.decision,d.stakes_yen {fields}
         FROM races r JOIN prediction_sets p ON p.race_id=r.id
-        JOIN paper_decisions d ON d.prediction_id=p.prediction_id
+        JOIN paper_decisions d
+          ON d.prediction_id COLLATE utf8mb4_bin = p.prediction_id COLLATE utf8mb4_bin
         {settlement}
         WHERE {scope} AND r.stadium_number=24 AND p.mode='live'
           AND p.prediction_at_utc<=p.published_at_utc AND p.published_at_utc<p.closed_at_utc

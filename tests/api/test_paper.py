@@ -26,11 +26,13 @@ def paper(db_session, prediction_client):
     try:
         db.execute(
             text("""CREATE TABLE paper_decisions(prediction_id VARCHAR(64) PRIMARY KEY,
-            family VARCHAR(16),decision JSON,stakes_yen JSON)""")
+            family VARCHAR(16),decision JSON,stakes_yen JSON)
+            ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin""")
         )
         db.execute(
             text("""CREATE TABLE paper_settlements(prediction_id VARCHAR(64) PRIMARY KEY,
-            settled_at_utc DATETIME(6),outcome VARCHAR(16),returned_per_bet_yen INT)""")
+            settled_at_utc DATETIME(6),outcome VARCHAR(16),returned_per_bet_yen INT)
+            ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin""")
         )
         for name in ("fixed", "quarterly", "archive"):
             _insert_complete_prediction(db, prediction_id=name, run_id=name)
