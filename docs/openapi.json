@@ -1536,6 +1536,17 @@
             ],
             "title": "Start Timing"
           },
+          "race_time_sec": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Race Time Sec"
+          },
           "course": {
             "anyOf": [
               {

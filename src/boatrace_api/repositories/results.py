@@ -36,7 +36,7 @@ WHERE ranked.version_rank = 1
 """
 
 _ENTRY_RESULTS_SQL = """
-SELECT entry_number, actual_course, actual_st, place_code, place_label
+SELECT entry_number, actual_course, actual_st, race_time_sec, place_code, place_label
 FROM entry_results
 WHERE race_id = :race_id
   AND fetch_id = :fetch_id
