@@ -7,6 +7,8 @@ OPENAPI_PATH = Path(__file__).resolve().parents[2] / "docs" / "openapi.json"
 
 EXPECTED_PATHS = {
     "/api/v1/health",
+    "/api/v1/paper/history",
+    "/api/v1/races/{race_id}/paper-predictions",
     "/api/v1/ready",
     "/api/v1/stadiums",
     "/api/v1/races",

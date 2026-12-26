@@ -218,7 +218,7 @@ def _payload(value: Any) -> AnalysisPayload | None:
 
 
 def get_prediction_analysis(
-    db: Session, *, prediction_id: str, as_of: datetime
+    db: Session, *, prediction_id: str, as_of: datetime, include_running: bool = False
 ) -> tuple[AnalysisData, int | None] | None:
     as_of_utc = as_utc_datetime(as_of).replace(tzinfo=None)
     prediction = get_published_prediction(
@@ -231,7 +231,7 @@ def get_prediction_analysis(
     ):
         return None
 
-    row = get_latest_analysis(db, prediction_id)
+    row = get_latest_analysis(db, prediction_id, at=as_of_utc, running=include_running)
     if row is None:
         return (
             AnalysisData(prediction_id=prediction_id, status="pending"),
@@ -278,7 +278,7 @@ def get_prediction_evidence(
     items: list[EvidenceItem] = []
     for row in list_prediction_evidence(db, prediction_id):
         available_at = as_utc_datetime(row["available_at_utc"])
-        if available_at > as_utc_datetime(as_of):
+        if available_at > min(as_utc_datetime(as_of), as_utc_datetime(prediction["prediction_at_utc"])):
             continue
         value = row["value"]
         if isinstance(value, Decimal):
@@ -299,7 +299,7 @@ def get_prediction_evidence(
 
 
 def get_race_detail_prediction(
-    db: Session, *, race_id: int, as_of: datetime
+    db: Session, *, race_id: int, as_of: datetime, include_running: bool = False
 ) -> tuple[RaceDetailPrediction | None, AnalysisData | None, PredictionStatus]:
     status = prediction_status_for_race(db, race_id=race_id, as_of=as_of)
     if status != "ready":
@@ -314,7 +314,7 @@ def get_race_detail_prediction(
         return None, None, "pending"
     prediction, trifectas = ready
     analysis, _retry = get_prediction_analysis(
-        db, prediction_id=str(prediction["prediction_id"]), as_of=as_of
+        db, prediction_id=str(prediction["prediction_id"]), as_of=as_of, include_running=include_running
     ) or (
         AnalysisData(prediction_id=str(prediction["prediction_id"]), status="pending"),
         5,

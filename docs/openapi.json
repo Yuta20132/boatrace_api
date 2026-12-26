@@ -833,6 +833,252 @@
         }
       }
     },
+    "/api/v1/races/{race_id}/paper-predictions": {
+      "get": {
+        "tags": [
+          "paper"
+        ],
+        "summary": "大村の固定版・四半期版の公開予測、仮想購入判定、解説を比較する",
+        "operationId": "paper_predictions_api_v1_races__race_id__paper_predictions_get",
+        "parameters": [
+          {
+            "name": "race_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Race Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 120,
+              "minimum": 1,
+              "default": 5,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。",
+              "title": "As Of"
+            },
+            "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "不正なパラメータ (invalid_parameter)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未認証 (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限不足 (forbidden)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "対象が存在しない (not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "データベース接続障害 (database_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/paper/history": {
+      "get": {
+        "tags": [
+          "paper"
+        ],
+        "summary": "開催日（日本時間）で仮想購入・見送り履歴と戦略別の精算済み収支を取得する",
+        "operationId": "paper_history_api_v1_paper_history_get",
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Start Date"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "End Date"
+            }
+          },
+          {
+            "name": "strategy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "4-B",
+                    "at_least_two",
+                    "all_three"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Strategy"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。",
+              "title": "As Of"
+            },
+            "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "不正なパラメータ (invalid_parameter)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未認証 (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限不足 (forbidden)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "対象が存在しない (not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "データベース接続障害 (database_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/races/{race_id}/result": {
       "get": {
         "tags": [
@@ -1112,6 +1358,27 @@
         ],
         "title": "AsOfMeta"
       },
+      "ComparisonResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PaperPrediction"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AsOfCountMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ComparisonResponse"
+      },
       "CountMeta": {
         "properties": {
           "count": {
@@ -1126,6 +1393,116 @@
           "count"
         ],
         "title": "CountMeta"
+      },
+      "Decision": {
+        "properties": {
+          "ticket": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[1-6]-[1-6]-[1-6]$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticket"
+          },
+          "votes": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Votes"
+          },
+          "band12": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 0.0,
+            "title": "Band12"
+          },
+          "band10": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 0.0,
+            "title": "Band10"
+          },
+          "a_class": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "A Class"
+          },
+          "gap": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Gap"
+          },
+          "matches": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "propertyNames": {
+              "enum": [
+                "4-B",
+                "4-C",
+                "7-A"
+              ]
+            },
+            "type": "object",
+            "title": "Matches"
+          },
+          "blocked": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "tie",
+                  "tailwind",
+                  "wind_3"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked"
+          },
+          "decisions": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "buy",
+                "outside_rule",
+                "tie",
+                "tailwind",
+                "wind_3"
+              ]
+            },
+            "propertyNames": {
+              "enum": [
+                "4-B",
+                "at_least_two",
+                "all_three"
+              ]
+            },
+            "type": "object",
+            "title": "Decisions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ticket",
+          "votes",
+          "band12",
+          "band10",
+          "a_class",
+          "gap",
+          "matches",
+          "blocked",
+          "decisions"
+        ],
+        "title": "Decision"
       },
       "EntryResult": {
         "properties": {
@@ -1419,6 +1796,35 @@
         ],
         "title": "HealthResponse"
       },
+      "HistoryResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PaperEntry"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/Totals"
+            },
+            "type": "array",
+            "title": "Totals"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AsOfCountMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "totals",
+          "meta"
+        ],
+        "title": "HistoryResponse"
+      },
       "OddsData": {
         "properties": {
           "race_id": {
@@ -1500,6 +1906,188 @@
           "meta"
         ],
         "title": "OddsResponse"
+      },
+      "PaperEntry": {
+        "properties": {
+          "race_id": {
+            "type": "string",
+            "title": "Race Id"
+          },
+          "race_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Race Date"
+          },
+          "stadium_number": {
+            "type": "integer",
+            "title": "Stadium Number"
+          },
+          "race_number": {
+            "type": "integer",
+            "title": "Race Number"
+          },
+          "prediction_id": {
+            "type": "string",
+            "title": "Prediction Id"
+          },
+          "published_at_utc": {
+            "type": "string",
+            "title": "Published At Utc"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "quarterly"
+            ],
+            "title": "Family"
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "4-B",
+              "at_least_two",
+              "all_three"
+            ],
+            "title": "Strategy"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "outside_rule",
+              "tie",
+              "tailwind",
+              "wind_3"
+            ],
+            "title": "Action"
+          },
+          "ticket": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticket"
+          },
+          "stake_yen": {
+            "type": "integer",
+            "title": "Stake Yen"
+          },
+          "settled_at_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settled At Utc"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "hit",
+                  "miss",
+                  "refund"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "returned_yen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned Yen"
+          },
+          "net_yen": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Yen"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "race_id",
+          "race_date",
+          "stadium_number",
+          "race_number",
+          "prediction_id",
+          "published_at_utc",
+          "family",
+          "strategy",
+          "action",
+          "ticket",
+          "stake_yen"
+        ],
+        "title": "PaperEntry"
+      },
+      "PaperPrediction": {
+        "properties": {
+          "family": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "quarterly"
+            ],
+            "title": "Family"
+          },
+          "prediction": {
+            "$ref": "#/components/schemas/PredictionDetailData"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/Decision"
+          },
+          "stakes_yen": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "4-B",
+                "at_least_two",
+                "all_three"
+              ]
+            },
+            "type": "object",
+            "title": "Stakes Yen"
+          },
+          "analysis": {
+            "$ref": "#/components/schemas/AnalysisData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "family",
+          "prediction",
+          "decision",
+          "stakes_yen",
+          "analysis"
+        ],
+        "title": "PaperPrediction"
       },
       "PayoutItem": {
         "properties": {
@@ -2381,6 +2969,81 @@
           "meta"
         ],
         "title": "StadiumListResponse"
+      },
+      "Totals": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "4-B",
+              "at_least_two",
+              "all_three"
+            ],
+            "title": "Strategy"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "default": 0
+          },
+          "bets": {
+            "type": "integer",
+            "title": "Bets",
+            "default": 0
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending",
+            "default": 0
+          },
+          "hits": {
+            "type": "integer",
+            "title": "Hits",
+            "default": 0
+          },
+          "refunds": {
+            "type": "integer",
+            "title": "Refunds",
+            "default": 0
+          },
+          "stake_yen": {
+            "type": "integer",
+            "title": "Stake Yen",
+            "default": 0
+          },
+          "settled_stake_yen": {
+            "type": "integer",
+            "title": "Settled Stake Yen",
+            "default": 0
+          },
+          "returned_yen": {
+            "type": "integer",
+            "title": "Returned Yen",
+            "default": 0
+          },
+          "net_yen": {
+            "type": "integer",
+            "title": "Net Yen",
+            "default": 0
+          },
+          "roi_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roi Pct"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "strategy"
+        ],
+        "title": "Totals"
       },
       "TrifectaItem": {
         "properties": {

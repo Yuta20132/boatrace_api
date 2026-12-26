@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from boatrace_api.dependencies import get_as_of, get_db, require_auth
+from boatrace_api.dependencies import get_as_of, get_db, get_now_utc, require_auth
 from boatrace_api.errors import APIError, COMMON_ERROR_RESPONSES, raise_database_unavailable
 from boatrace_api.schemas.common import AsOfCountMeta, AsOfMeta
 from boatrace_api.schemas.race import RaceDetailResponse, RaceListResponse
@@ -59,11 +59,12 @@ def list_races(
 )
 def get_race_detail(
     race_id: str,
+    now_utc: datetime = Depends(get_now_utc),
     as_of: datetime = Depends(get_as_of),
     db: Session = Depends(get_db),
 ) -> RaceDetailResponse:
     try:
-        detail = get_race_detail_data(db, race_id=race_id, as_of=as_of)
+        detail = get_race_detail_data(db, race_id=race_id, as_of=as_of, include_running=as_of == now_utc)
     except SQLAlchemyError as exc:
         raise_database_unavailable(exc)
     if detail is None:
