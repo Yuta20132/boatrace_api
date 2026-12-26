@@ -69,6 +69,7 @@ def get_race_detail_data(
     *,
     race_id: str,
     as_of: datetime,
+    include_running: bool = False,
 ) -> RaceDetailData | None:
     if not race_id.isdigit():
         return None
@@ -98,7 +99,7 @@ def get_race_detail_data(
         cancelled=is_cancelled,
     )
     prediction, analysis, prediction_status = get_race_detail_prediction(
-        db, race_id=race_pk, as_of=as_of_utc
+        db, race_id=race_pk, as_of=as_of_utc, include_running=include_running
     )
 
     return RaceDetailData(

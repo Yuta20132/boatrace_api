@@ -63,6 +63,7 @@ _LATEST_ANALYSIS_SQL = """
 SELECT analysis_id, prediction_id, status, payload, published_at_utc
 FROM race_analyses
 WHERE prediction_id = :prediction_id
+  AND (published_at_utc <= :at OR (:running AND published_at_utc IS NULL))
 ORDER BY published_at_utc IS NULL, published_at_utc DESC, analysis_id DESC
 LIMIT 1
 """
@@ -120,11 +121,11 @@ def list_trifecta_predictions(db: Session, prediction_id: str) -> list[dict[str,
     return [dict(row) for row in rows]
 
 
-def get_latest_analysis(db: Session, prediction_id: str) -> dict[str, Any] | None:
+def get_latest_analysis(db: Session, prediction_id: str, *, at: datetime, running: bool) -> dict[str, Any] | None:
     if not table_exists(db, "race_analyses"):
         return None
     row = (
-        db.execute(text(_LATEST_ANALYSIS_SQL), {"prediction_id": prediction_id})
+        db.execute(text(_LATEST_ANALYSIS_SQL), {"prediction_id": prediction_id, "at": at, "running": running})
         .mappings()
         .first()
     )

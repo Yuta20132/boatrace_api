@@ -13,6 +13,7 @@ from boatrace_api.routers import (
     evidence,
     health,
     odds,
+    paper,
     predictions,
     races,
     results,
@@ -54,6 +55,7 @@ def create_app() -> FastAPI:
         analyses.router,
         evidence.router,
         odds.router,
+        paper.router,
         results.router,
     ):
         app.include_router(router, prefix=API_PREFIX)

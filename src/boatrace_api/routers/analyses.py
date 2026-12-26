@@ -25,7 +25,7 @@ def get_prediction_analysis(
     db: Session = Depends(get_db),
 ) -> AnalysisResponse:
     try:
-        analysis = load_prediction_analysis(db, prediction_id=prediction_id, as_of=as_of)
+        analysis = load_prediction_analysis(db, prediction_id=prediction_id, as_of=as_of, include_running=as_of == now_utc)
     except SQLAlchemyError as exc:
         raise_database_unavailable(exc)
     if analysis is None:
