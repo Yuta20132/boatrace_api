@@ -314,6 +314,107 @@
         }
       }
     },
+    "/api/v1/racers/{racer_number}": {
+      "get": {
+        "tags": [
+          "races"
+        ],
+        "summary": "選手名と公開済みの出走レース一覧を取得する",
+        "operationId": "get_racer_api_v1_racers__racer_number__get",
+        "parameters": [
+          {
+            "name": "racer_number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Racer Number"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。",
+              "title": "As Of"
+            },
+            "description": "参照時刻 (タイムゾーン付きISO 8601)。省略時はリクエスト開始時刻。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RacerResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "不正なパラメータ (invalid_parameter)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未認証 (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限不足 (forbidden)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "対象が存在しない (not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "データベース接続障害 (database_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/races/{race_id}/predictions": {
       "get": {
         "tags": [
@@ -1535,6 +1636,17 @@
               }
             ],
             "title": "Start Timing"
+          },
+          "race_time_sec": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Race Time Sec"
           },
           "course": {
             "anyOf": [
@@ -2781,6 +2893,85 @@
         "additionalProperties": false,
         "type": "object",
         "title": "RaceWeather"
+      },
+      "RacerDetail": {
+        "properties": {
+          "racer_number": {
+            "type": "string",
+            "title": "Racer Number"
+          },
+          "racer_name": {
+            "type": "string",
+            "title": "Racer Name"
+          },
+          "races": {
+            "items": {
+              "$ref": "#/components/schemas/RacerRace"
+            },
+            "type": "array",
+            "title": "Races"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "racer_number",
+          "racer_name",
+          "races"
+        ],
+        "title": "RacerDetail"
+      },
+      "RacerRace": {
+        "properties": {
+          "race_id": {
+            "type": "string",
+            "title": "Race Id"
+          },
+          "race_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Race Date"
+          },
+          "stadium_number": {
+            "type": "integer",
+            "title": "Stadium Number"
+          },
+          "stadium_name": {
+            "type": "string",
+            "title": "Stadium Name"
+          },
+          "race_number": {
+            "type": "integer",
+            "title": "Race Number"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "race_id",
+          "race_date",
+          "stadium_number",
+          "stadium_name",
+          "race_number"
+        ],
+        "title": "RacerRace"
+      },
+      "RacerResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RacerDetail"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AsOfMeta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "RacerResponse"
       },
       "ReadyData": {
         "properties": {

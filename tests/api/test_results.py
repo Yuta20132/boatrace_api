@@ -63,6 +63,7 @@ def _insert_confirmed_version(session: Session, fetch_id: int, payout_yen: int) 
             fetch_id=fetch_id,
             actual_course=course,
             actual_st=start_timing,
+            race_time_sec=109.8 if entry_number == 1 else None,
             place_code=finish_order,
         )
     insert_payout(
@@ -92,6 +93,7 @@ def test_confirmed_result_uses_same_published_version(
     body = response.json()
     ResultResponse.model_validate(body)
     assert body["data"]["status"] == "confirmed"
+    assert body["data"]["entries"][0]["race_time_sec"] == 109.8
     assert body["data"]["winning_technique"] == "逃げ"
     assert body["data"]["confirmed_at_utc"] == "2026-12-19T11:48:00Z"
     assert body["data"]["payouts"] == [
@@ -273,6 +275,7 @@ def test_refund_and_withdrawn_entry_are_kept(
         "finish_order": None,
         "start_timing": None,
         "course": None,
+        "race_time_sec": None,
         "status_code": "欠場",
     }
 

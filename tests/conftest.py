@@ -449,6 +449,7 @@ def insert_entry_result(
     fetch_id: int,
     actual_course: int | None,
     actual_st: float | None,
+    race_time_sec: float | None = None,
     place_code: int | None,
     place_label: str | None = None,
 ) -> None:
@@ -456,9 +457,9 @@ def insert_entry_result(
         text(
             """
             INSERT INTO entry_results (
-                race_id, entry_number, fetch_id, actual_course, actual_st, place_code, place_label
+                race_id, entry_number, fetch_id, actual_course, actual_st, race_time_sec, place_code, place_label
             ) VALUES (
-                :race_id, :entry_number, :fetch_id, :actual_course, :actual_st, :place_code, :place_label
+                :race_id, :entry_number, :fetch_id, :actual_course, :actual_st, :race_time_sec, :place_code, :place_label
             )
             """
         ),
@@ -468,6 +469,7 @@ def insert_entry_result(
             "fetch_id": fetch_id,
             "actual_course": actual_course,
             "actual_st": actual_st,
+            "race_time_sec": race_time_sec,
             "place_code": place_code,
             "place_label": place_label,
         },

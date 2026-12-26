@@ -73,6 +73,7 @@ def get_race_result_data(db: Session, *, race_id: str) -> ResultData | None:
                 entry_number=int(row["entry_number"]),
                 finish_order=finish_order,
                 start_timing=_optional_float(row["actual_st"]),
+                race_time_sec=_optional_float(row["race_time_sec"]),
                 course=None if row["actual_course"] is None else int(row["actual_course"]),
                 status_code=status_code,
             )

@@ -7,6 +7,7 @@ class EntryResult(ApiModel):
     entry_number: int = Field(..., ge=1, le=6)
     finish_order: int | None = Field(default=None, ge=1, le=6)
     start_timing: float | None = None
+    race_time_sec: float | None = None
     course: int | None = Field(default=None, ge=1, le=6)
     status_code: str | None = None
 

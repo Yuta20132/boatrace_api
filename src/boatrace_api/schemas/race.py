@@ -78,3 +78,22 @@ class RaceDetailData(ApiModel):
 class RaceDetailResponse(ApiModel):
     data: RaceDetailData
     meta: AsOfMeta
+
+
+class RacerRace(ApiModel):
+    race_id: str
+    race_date: date
+    stadium_number: int
+    stadium_name: str
+    race_number: int
+
+
+class RacerDetail(ApiModel):
+    racer_number: str
+    racer_name: str
+    races: list[RacerRace]
+
+
+class RacerResponse(ApiModel):
+    data: RacerDetail
+    meta: AsOfMeta

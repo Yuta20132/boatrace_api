@@ -143,6 +143,7 @@ CREATE TABLE `entry_results` (
   `fetch_id` BIGINT UNSIGNED NOT NULL,
   `actual_course` TINYINT UNSIGNED NULL,
   `actual_st` DECIMAL(5,3) NULL,
+  `race_time_sec` DECIMAL(8,3) NULL,
   `place_code` TINYINT UNSIGNED NULL,
   `place_label` VARCHAR(32) NULL,
   PRIMARY KEY (race_id, entry_number, fetch_id),
