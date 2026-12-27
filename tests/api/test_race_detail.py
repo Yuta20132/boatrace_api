@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from boatrace_api.dependencies import get_db, get_now_utc, require_auth
@@ -164,6 +165,7 @@ def test_published_race_detail(detail_client: TestClient, db_session: Session) -
     assert entries[5]["exhibition_st"] is None
     assert entries[5]["exhibition_course"] is None
     assert body["data"]["weather"] == {
+        "relative_wind_direction": None, "air_temperature_c": None, "weather_label": None,
         "wind_speed_mps": 2.0,
         "wave_height_cm": 2.0,
         "water_temperature_c": 14.5,
@@ -189,12 +191,29 @@ def test_unpublished_rows_are_excluded_from_detail(
     detail_client: TestClient, db_session: Session
 ) -> None:
     _seed_published_race(db_session, include_unpublished=True)
+    db_session.execute(text(
+        "UPDATE entry_programs SET rank_label='A1', national_top_2_percent=43.25, "
+        "motor_number=17, weight_kg=52.5 WHERE race_id=48201 AND entry_number=1 AND fetch_id=1"
+    ))
+    db_session.execute(text(
+        "UPDATE entry_previews SET weight_kg=52, tilt_deg=-0.5, parts_changed_count=0 "
+        "WHERE race_id=48201 AND entry_number=1 AND fetch_id=1"
+    ))
+    db_session.commit()
     response = detail_client.get("/api/v1/races/48201")
     assert response.status_code == 200
     data = response.json()["data"]
     assert data["race"]["closed_at_utc"] == "2026-12-19T11:40:00Z"
     assert data["race"]["title"] == "優勝戦"
     assert data["entries"][0]["racer_number"] == "4320"
+    entry = data["entries"][0]
+    assert entry["rank_label"] == "A1"
+    assert entry["national_top_2_percent"] == 43.25
+    assert entry["motor_number"] == 17
+    assert entry["weight_kg"] == 52.5
+    assert entry["exhibition_weight_kg"] == 52
+    assert entry["tilt_deg"] == -0.5
+    assert entry["parts_changed_count"] == 0
     assert data["entries"][0]["exhibition_time_sec"] == 6.72
     assert data["weather"]["wind_speed_mps"] == 2.0
     assert data["conditions"]["is_cancelled"] is False
@@ -257,3 +276,49 @@ def test_racer_uses_latest_published_entries(detail_client: TestClient, db_sessi
     )
     db_session.commit()
     assert detail_client.get("/api/v1/racers/4320").status_code == 404
+
+
+def test_venue_data_uses_available_versions_and_meeting_ranks(
+    detail_client: TestClient, db_session: Session,
+) -> None:
+    _seed_published_race(db_session, include_unpublished=True)
+    for statement in (
+        "UPDATE races SET meeting_id=8 WHERE id=48201",
+        "INSERT INTO pre_inspections (meeting_id,racer_number,fetch_id,time_sec) VALUES "
+        "(8,4320,1,6.7),(8,4320,2,6.1),(8,5001,1,6.6),(8,5002,1,6.7),(9,5003,1,6.3)",
+        "INSERT INTO meeting_standings (meeting_id,racer_number,fetch_id,ranking,score_rate,"
+        "penalty_points) VALUES (8,4320,1,5,7.25,0),(8,4320,2,1,10,0)",
+        "INSERT INTO original_exhibitions (race_id,entry_number,fetch_id,turn_time_sec) VALUES "
+        "(48201,1,1,5.33),(48201,1,2,4.99)",
+        "INSERT INTO entry_motor_ratings (race_id,entry_number,fetch_id,turn_rating) VALUES "
+        "(48201,1,1,'◎')",
+        "INSERT INTO racer_comments (fetch_id,item_index,stadium_number,racer_number,race_id,"
+        "published_at_utc,comment_type,body) VALUES "
+        "(1,1,24,4320,48201,NULL,'before_race','伸び良好'),"
+        "(1,2,24,4320,48201,'2026-12-19 12:00:00','after_race','結果'),"
+        "(2,1,24,4320,48201,NULL,'unknown','未公開')",
+    ):
+        db_session.execute(text(statement))
+    db_session.commit()
+    data = detail_client.get("/api/v1/races/48201").json()["data"]["entries"]
+    row = data[0]
+    assert row["inspection_rank"] == 2 and row["inspection_count"] == 3
+    assert row["standings"][0]["score_rate"] == 7.25
+    assert row["turn_time_sec"] == 5.33 and row["turn_rating"] == "◎"
+    assert row["racer_comment"] == "伸び良好"
+    assert data[1]["inspection_rank"] is None and data[1]["racer_comment"] is None
+
+
+def test_tides_respect_japan_date_and_observation_cutoff(detail_client, db_session):
+    _seed_published_race(db_session, include_unpublished=True)
+    db_session.execute(text("""
+        INSERT INTO tide_observations VALUES
+        (24,1,'A','predicted','2026-12-18 14:00:00',1,'DL'),
+        (24,1,'A','predicted','2026-12-19 12:00:00',2,'DL'),
+        (24,1,'A','observed','2026-12-19 12:00:00',3,'DL'),
+        (24,2,'A','observed','2026-12-19 09:00:00',4,'DL'),
+        (24,1,'A','observed','2026-12-18 15:00:00',0,'DL')
+    """))
+    db_session.commit()
+    data = detail_client.get("/api/v1/races/48201").json()["data"]
+    assert sorted(t["height_cm"] for t in data["tides"]) == [0, 2]

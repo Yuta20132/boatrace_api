@@ -402,3 +402,37 @@ def test_adopted_run_id_hides_other_live_predictions(
     finally:
         get_settings.cache_clear()
         _drop_prediction_tables(db_session)
+
+
+def test_podium_totals_baseline_and_settled_hit_rate(prediction_client, db_session):
+    _seed_race(db_session)
+    _create_prediction_tables(db_session)
+    try:
+        _insert_complete_prediction(db_session)
+        _insert_complete_prediction(db_session, prediction_id="early",
+                                    prediction_at_utc="2026-12-19 01:30:00",
+                                    published_at_utc="2026-12-19 01:31:00")
+        _insert_complete_prediction(db_session, prediction_id="past")
+        insert_race(db_session, race_id=48000, race_date="2026-12-18", stadium_number=24, race_number=1)
+        for sql in (
+            "UPDATE prediction_sets SET race_id=48000, prediction_at_utc='2026-12-18 01:00:00',"
+            "published_at_utc='2026-12-18 01:01:00',closed_at_utc='2026-12-18 01:05:00' "
+            "WHERE prediction_id='past'",
+            "INSERT INTO race_entries VALUES (48201,1),(48000,1),(48000,2),(48000,3)",
+            "INSERT INTO entry_previews (race_id,entry_number,fetch_id,exhibition_time_sec) "
+            "VALUES (48201,1,1,6.8)",
+            "INSERT INTO race_results (race_id,fetch_id,result_status) VALUES (48000,1,'finished')",
+            "INSERT INTO entry_results (race_id,entry_number,fetch_id,place_code) VALUES "
+            "(48000,1,1,1),(48000,2,1,2),(48000,3,1,3)",
+        ):
+            db_session.execute(text(sql))
+        db_session.commit()
+        data = prediction_client.get("/api/v1/predictions/pred_001?limit=1").json()["data"]
+        for key in ("first", "second", "third"):
+            assert sum(data[key + "_place_probabilities"]) == pytest.approx(1)
+        assert data["before_exhibition_first"] == data["first_place_probabilities"]
+        assert data["evaluated_races"] == data["top_five_hits"] == 1
+        old = prediction_client.get("/api/v1/predictions/early").json()["data"]
+        assert old["before_exhibition_first"] is None and old["evaluated_races"] == 0
+    finally:
+        _drop_prediction_tables(db_session)

@@ -1495,6 +1495,48 @@
         ],
         "title": "CountMeta"
       },
+      "CourseStats": {
+        "properties": {
+          "inside": {
+            "type": "integer",
+            "title": "Inside",
+            "default": 0
+          },
+          "second": {
+            "type": "integer",
+            "title": "Second",
+            "default": 0
+          },
+          "escapes": {
+            "type": "integer",
+            "title": "Escapes",
+            "default": 0
+          },
+          "allowed": {
+            "type": "integer",
+            "title": "Allowed",
+            "default": 0
+          },
+          "passed": {
+            "type": "integer",
+            "title": "Passed",
+            "default": 0
+          },
+          "swept": {
+            "type": "integer",
+            "title": "Swept",
+            "default": 0
+          },
+          "swept_passed": {
+            "type": "integer",
+            "title": "Swept Passed",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CourseStats"
+      },
       "Decision": {
         "properties": {
           "ticket": {
@@ -1864,6 +1906,47 @@
         ],
         "title": "EvidenceListResponse"
       },
+      "FrameStats": {
+        "properties": {
+          "entry_number": {
+            "type": "integer",
+            "title": "Entry Number"
+          },
+          "starts": {
+            "type": "integer",
+            "title": "Starts",
+            "default": 0
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points",
+            "default": 0
+          },
+          "top_two": {
+            "type": "integer",
+            "title": "Top Two",
+            "default": 0
+          },
+          "top_three": {
+            "type": "integer",
+            "title": "Top Three",
+            "default": 0
+          },
+          "wins": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Wins"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entry_number"
+        ],
+        "title": "FrameStats"
+      },
       "HealthData": {
         "properties": {
           "status": {
@@ -1936,6 +2019,60 @@
           "meta"
         ],
         "title": "HistoryResponse"
+      },
+      "MeetingStart": {
+        "properties": {
+          "race_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Race Date"
+          },
+          "race_number": {
+            "type": "integer",
+            "title": "Race Number"
+          },
+          "entry_number": {
+            "type": "integer",
+            "title": "Entry Number"
+          },
+          "finish": {
+            "type": "string",
+            "title": "Finish"
+          },
+          "course": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course"
+          },
+          "st": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "St"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "race_date",
+          "race_number",
+          "entry_number",
+          "finish",
+          "course",
+          "st"
+        ],
+        "title": "MeetingStart"
       },
       "OddsData": {
         "properties": {
@@ -2252,6 +2389,70 @@
       },
       "PredictionDetailData": {
         "properties": {
+          "second_place_probabilities": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Second Place Probabilities"
+          },
+          "third_place_probabilities": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Third Place Probabilities"
+          },
+          "before_exhibition_first": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Exhibition First"
+          },
+          "top_five_hits": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Five Hits"
+          },
+          "evaluated_races": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluated Races"
+          },
           "race_id": {
             "type": "string",
             "title": "Race Id",
@@ -2453,6 +2654,20 @@
       },
       "RaceDetailData": {
         "properties": {
+          "tides": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TidePoint"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tides"
+          },
           "race": {
             "$ref": "#/components/schemas/RaceInfo"
           },
@@ -2576,6 +2791,295 @@
       },
       "RaceEntry": {
         "properties": {
+          "water_records": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/WaterRecord"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Records"
+          },
+          "course_stats": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CourseStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recent_starts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RecentStart"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recent Starts"
+          },
+          "standings": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Standing"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standings"
+          },
+          "inspection_time": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Time"
+          },
+          "inspection_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Rank"
+          },
+          "inspection_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspection Count"
+          },
+          "racer_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Racer Comment"
+          },
+          "lap_time_sec": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lap Time Sec"
+          },
+          "half_lap_time_sec": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Half Lap Time Sec"
+          },
+          "turn_time_sec": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Time Sec"
+          },
+          "straight_time_sec": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Straight Time Sec"
+          },
+          "exhibition_rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exhibition Rating"
+          },
+          "exhibition_rating_mark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exhibition Rating Mark"
+          },
+          "rating_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Max"
+          },
+          "start_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Type"
+          },
+          "motor_rating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motor Rating"
+          },
+          "acceleration_rating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceleration Rating"
+          },
+          "straight_rating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Straight Rating"
+          },
+          "turn_rating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Rating"
+          },
+          "acceleration_turn_rating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceleration Turn Rating"
+          },
+          "approach_rating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approach Rating"
+          },
+          "pit_exit_rating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pit Exit Rating"
+          },
+          "frame_stats": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FrameStats"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame Stats"
+          },
+          "meeting_starts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MeetingStart"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Starts"
+          },
           "entry_number": {
             "type": "integer",
             "maximum": 6.0,
@@ -2603,6 +3107,248 @@
               }
             ],
             "title": "Racer Name"
+          },
+          "rank_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank Label"
+          },
+          "branch_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch Label"
+          },
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          },
+          "flying_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flying Count"
+          },
+          "late_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late Count"
+          },
+          "national_win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "National Win Rate"
+          },
+          "national_top_2_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "National Top 2 Percent"
+          },
+          "national_top_3_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "National Top 3 Percent"
+          },
+          "local_win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Win Rate"
+          },
+          "local_top_2_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Top 2 Percent"
+          },
+          "local_top_3_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Top 3 Percent"
+          },
+          "motor_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motor Number"
+          },
+          "motor_top_2_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motor Top 2 Percent"
+          },
+          "motor_top_3_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motor Top 3 Percent"
+          },
+          "boat_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boat Number"
+          },
+          "boat_top_2_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boat Top 2 Percent"
+          },
+          "boat_top_3_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boat Top 3 Percent"
+          },
+          "exhibition_weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exhibition Weight Kg"
+          },
+          "weight_adjustment_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Adjustment Kg"
+          },
+          "tilt_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tilt Deg"
+          },
+          "parts_changed_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parts Changed Count"
           },
           "average_st": {
             "anyOf": [
@@ -2856,6 +3602,39 @@
       },
       "RaceWeather": {
         "properties": {
+          "weather_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weather Label"
+          },
+          "relative_wind_direction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Wind Direction"
+          },
+          "air_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Air Temperature C"
+          },
           "wind_speed_mps": {
             "anyOf": [
               {
@@ -3009,6 +3788,84 @@
         ],
         "title": "ReadyResponse"
       },
+      "RecentStart": {
+        "properties": {
+          "race_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Race Date"
+          },
+          "race_number": {
+            "type": "integer",
+            "title": "Race Number"
+          },
+          "entry_number": {
+            "type": "integer",
+            "title": "Entry Number"
+          },
+          "finish": {
+            "type": "string",
+            "title": "Finish"
+          },
+          "course": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course"
+          },
+          "st": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "St"
+          },
+          "st_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "St Rank"
+          },
+          "exhibition_st": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exhibition St"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "race_date",
+          "race_number",
+          "entry_number",
+          "finish",
+          "course",
+          "st",
+          "st_rank",
+          "exhibition_st"
+        ],
+        "title": "RecentStart"
+      },
       "ResultData": {
         "properties": {
           "race_id": {
@@ -3160,6 +4017,128 @@
           "meta"
         ],
         "title": "StadiumListResponse"
+      },
+      "Standing": {
+        "properties": {
+          "ranking": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ranking"
+          },
+          "score_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Rate"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points"
+          },
+          "penalty_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Penalty Points"
+          },
+          "stage_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Label"
+          },
+          "remarks": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ranking",
+          "score_rate",
+          "points",
+          "penalty_points",
+          "stage_label",
+          "remarks"
+        ],
+        "title": "Standing"
+      },
+      "TidePoint": {
+        "properties": {
+          "station_code": {
+            "type": "string",
+            "title": "Station Code"
+          },
+          "datum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datum"
+          },
+          "tide_kind": {
+            "type": "string",
+            "title": "Tide Kind"
+          },
+          "target_at_utc": {
+            "type": "string",
+            "title": "Target At Utc"
+          },
+          "height_cm": {
+            "type": "number",
+            "title": "Height Cm"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "station_code",
+          "datum",
+          "tide_kind",
+          "target_at_utc",
+          "height_cm"
+        ],
+        "title": "TidePoint"
       },
       "Totals": {
         "properties": {
@@ -3361,6 +4340,33 @@
           "combination"
         ],
         "title": "TrifectaOddsItem"
+      },
+      "WaterRecord": {
+        "properties": {
+          "starts": {
+            "type": "integer",
+            "title": "Starts",
+            "default": 0
+          },
+          "wins": {
+            "type": "integer",
+            "title": "Wins",
+            "default": 0
+          },
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds",
+            "default": 0
+          },
+          "thirds": {
+            "type": "integer",
+            "title": "Thirds",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WaterRecord"
       }
     }
   }

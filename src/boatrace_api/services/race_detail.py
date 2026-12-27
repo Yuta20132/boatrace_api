@@ -7,7 +7,9 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from boatrace_api.repositories.entry_extras import attach_extras
 from boatrace_api.repositories.races import (
+    list_tides,
     get_published_conditions,
     get_published_preview_weather,
     get_published_program,
@@ -21,6 +23,7 @@ from boatrace_api.schemas.race import (
     RaceInfo,
     RaceWeather,
 )
+from boatrace_api.services.entry_history import attach_history
 from boatrace_api.services.predictions import get_race_detail_prediction
 from boatrace_api.services.races import as_utc_datetime, race_status_for_race
 
@@ -90,6 +93,17 @@ def get_race_detail_data(
     weather_row = get_published_preview_weather(db, race_id=race_pk, as_of_utc=as_of_naive)
     entry_rows = list_published_entries(db, race_id=race_pk, as_of_utc=as_of_naive)
 
+    attach_extras(
+        db, entry_rows, race_id=race_pk, meeting_id=race_row["meeting_id"],
+        stadium=race_row["stadium_number"], day=_race_date(race_row["race_date"]),
+        cutoff=min(as_of_naive, closed_at_utc.replace(tzinfo=None)),
+    )
+    attach_history(
+        db, entry_rows, day=_race_date(race_row["race_date"]),
+        stadium=race_row["stadium_number"], number=race_row["race_number"],
+        meeting_id=race_row["meeting_id"], cutoff=as_of_naive,
+    )
+
     is_cancelled = _as_bool(conditions_row["is_cancelled"]) if conditions_row else False
     race_status = race_status_for_race(
         db,
@@ -103,6 +117,7 @@ def get_race_detail_data(
     )
 
     return RaceDetailData(
+        tides=list_tides(db, race_row["stadium_number"], _race_date(race_row["race_date"]), as_of_naive),
         race=RaceInfo(
             race_id=str(race_row["race_id"]),
             race_date=_race_date(race_row["race_date"]),
@@ -115,21 +130,16 @@ def get_race_detail_data(
             distance_m=_optional_int(program["distance_m"]),
         ),
         entries=[
-            RaceEntry(
-                entry_number=int(row["entry_number"]),
-                racer_number=_optional_str(row["racer_number"]),
-                racer_name=row["racer_name"],
-                average_st=_optional_float(row["average_st"]),
-                exhibition_time_sec=_optional_float(row["exhibition_time_sec"]),
-                exhibition_st=_optional_float(row["exhibition_st"]),
-                exhibition_course=_optional_int(row["exhibition_course"]),
-            )
+            RaceEntry.model_validate({**row, "racer_number": _optional_str(row["racer_number"])})
             for row in entry_rows
         ],
         weather=(
             None
             if weather_row is None
             else RaceWeather(
+                relative_wind_direction=weather_row["relative_wind_direction"],
+                weather_label=weather_row["weather_label"],
+                air_temperature_c=weather_row["air_temperature_c"],
                 wind_speed_mps=_optional_float(weather_row["wind_speed_mps"]),
                 wave_height_cm=_optional_float(weather_row["wave_height_cm"]),
                 water_temperature_c=_optional_float(weather_row["water_temperature_c"]),

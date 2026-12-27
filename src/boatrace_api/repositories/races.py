@@ -108,7 +108,7 @@ def list_published_races(
 
 
 _GET_RACE_SQL = """
-SELECT id AS race_id, race_date, stadium_number, race_number
+SELECT id AS race_id, race_date, stadium_number, race_number, meeting_id
 FROM races
 WHERE id = :race_id
 """
@@ -137,7 +137,29 @@ SELECT
     e.entry_number,
     prog.racer_number,
     prog.racer_name,
+    prog.rank_label,
+    prog.branch_label,
+    prog.age,
+    prog.weight_kg,
+    prog.flying_count,
+    prog.late_count,
+    prog.national_win_rate,
+    prog.national_top_2_percent,
+    prog.national_top_3_percent,
+    prog.local_win_rate,
+    prog.local_top_2_percent,
+    prog.local_top_3_percent,
+    prog.motor_number,
+    prog.motor_top_2_percent,
+    prog.motor_top_3_percent,
+    prog.boat_number,
+    prog.boat_top_2_percent,
+    prog.boat_top_3_percent,
     prog.average_st,
+    preview.weight_kg AS exhibition_weight_kg,
+    preview.weight_adjustment_kg,
+    preview.tilt_deg,
+    preview.parts_changed_count,
     preview.exhibition_time_sec,
     preview.exhibition_st,
     preview.exhibition_course
@@ -147,12 +169,48 @@ LEFT JOIN (
         ranked.entry_number,
         ranked.racer_number,
         ranked.racer_name,
+        ranked.rank_label,
+        ranked.branch_label,
+        ranked.age,
+        ranked.weight_kg,
+        ranked.flying_count,
+        ranked.late_count,
+        ranked.national_win_rate,
+        ranked.national_top_2_percent,
+        ranked.national_top_3_percent,
+        ranked.local_win_rate,
+        ranked.local_top_2_percent,
+        ranked.local_top_3_percent,
+        ranked.motor_number,
+        ranked.motor_top_2_percent,
+        ranked.motor_top_3_percent,
+        ranked.boat_number,
+        ranked.boat_top_2_percent,
+        ranked.boat_top_3_percent,
         ranked.average_st
     FROM (
         SELECT
             ep.entry_number,
             ep.racer_number,
             ep.racer_name,
+            ep.rank_label,
+            ep.branch_label,
+            ep.age,
+            ep.weight_kg,
+            ep.flying_count,
+            ep.late_count,
+            ep.national_win_rate,
+            ep.national_top_2_percent,
+            ep.national_top_3_percent,
+            ep.local_win_rate,
+            ep.local_top_2_percent,
+            ep.local_top_3_percent,
+            ep.motor_number,
+            ep.motor_top_2_percent,
+            ep.motor_top_3_percent,
+            ep.boat_number,
+            ep.boat_top_2_percent,
+            ep.boat_top_3_percent,
             ep.average_st,
             ROW_NUMBER() OVER (
                 PARTITION BY ep.entry_number
@@ -170,12 +228,20 @@ LEFT JOIN (
 LEFT JOIN (
     SELECT
         ranked.entry_number,
+        ranked.weight_kg,
+        ranked.weight_adjustment_kg,
+        ranked.tilt_deg,
+        ranked.parts_changed_count,
         ranked.exhibition_time_sec,
         ranked.exhibition_st,
         ranked.exhibition_course
     FROM (
         SELECT
             pv.entry_number,
+            pv.weight_kg,
+            pv.weight_adjustment_kg,
+            pv.tilt_deg,
+            pv.parts_changed_count,
             pv.exhibition_time_sec,
             pv.exhibition_st,
             pv.exhibition_course,
@@ -197,9 +263,11 @@ ORDER BY e.entry_number
 """
 
 _LATEST_PREVIEW_WEATHER_SQL = f"""
-SELECT wind_speed_mps, wave_height_cm, water_temperature_c
+SELECT wind_speed_mps, wave_height_cm, water_temperature_c,
+       relative_wind_direction, weather_label, air_temperature_c
 FROM (
     SELECT
+        w.relative_wind_direction, w.weather_label, w.air_temperature_c,
         w.wind_speed_mps,
         w.wave_height_cm,
         w.water_temperature_c,
@@ -299,4 +367,24 @@ def list_racer_entries(db: Session, racer_number: int, as_of_utc: datetime) -> l
         ORDER BY r.race_date DESC, r.race_number DESC, r.id DESC
     """)
     rows = db.execute(query, {"racer_number": racer_number, "as_of": as_of_utc})
+    return [dict(row) for row in rows.mappings()]
+
+
+def list_tides(db: Session, stadium: int, day: date, cutoff: datetime):
+    from datetime import time, timedelta
+    start = datetime.combine(day, time.min) - timedelta(hours=9)
+    rows = db.execute(text("""
+        SELECT station_code, datum, tide_kind, target_at_utc, height_cm FROM (
+            SELECT t.*, ROW_NUMBER() OVER (
+                PARTITION BY t.station_code,t.tide_kind,t.target_at_utc
+                ORDER BY f.available_at_utc DESC,t.fetch_id DESC
+            ) AS seq
+            FROM tide_observations t JOIN source_fetches f ON f.id=t.fetch_id
+            WHERE t.stadium_number=:stadium AND f.available_at_utc<=:cutoff
+              AND t.target_at_utc>=:start AND t.target_at_utc<:end
+              AND (t.tide_kind='predicted' OR
+                   (t.tide_kind='observed' AND t.target_at_utc<=:cutoff))
+        ) latest WHERE seq=1 AND height_cm IS NOT NULL
+        ORDER BY station_code, tide_kind, target_at_utc
+    """), dict(stadium=stadium, cutoff=cutoff, start=start, end=start+timedelta(days=1)))
     return [dict(row) for row in rows.mappings()]

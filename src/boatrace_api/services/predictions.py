@@ -8,6 +8,8 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from boatrace_api.repositories.predictions import (
+    pre_exhibition_id,
+    top_five_record,
     get_latest_analysis,
     get_latest_published_prediction,
     get_published_prediction,
@@ -115,10 +117,10 @@ def _complete_trifectas(rows: list[dict[str, Any]]) -> list[TrifectaItem] | None
     return items
 
 
-def _first_place_probabilities(items: list[TrifectaItem]) -> list[float]:
+def _place_probabilities(items: list[TrifectaItem], position: int) -> list[float]:
     totals = [0.0] * 6
     for item in items:
-        totals[item.combination[0] - 1] += item.probability
+        totals[item.combination[position] - 1] += item.probability
     return totals
 
 
@@ -194,6 +196,9 @@ def get_prediction_detail(
     if ready is None or not _prediction_is_current(db, ready[0], as_of_utc=as_of_utc):
         return None
     prediction, trifectas = ready
+    prior_id = pre_exhibition_id(db, prediction)
+    prior = _complete_trifectas(list_trifecta_predictions(db, prior_id)) if prior_id else None
+    evaluated, hits = top_five_record(db, prediction)
     return (
         PredictionDetailData(
             race_id=str(prediction["race_id"]),
@@ -201,7 +206,12 @@ def get_prediction_detail(
             run_id=str(prediction["run_id"]),
             prediction_at_utc=as_utc_datetime(prediction["prediction_at_utc"]),
             published_at_utc=as_utc_datetime(prediction["published_at_utc"]),
-            first_place_probabilities=_first_place_probabilities(trifectas),
+            first_place_probabilities=_place_probabilities(trifectas, 0),
+            second_place_probabilities=_place_probabilities(trifectas, 1),
+            third_place_probabilities=_place_probabilities(trifectas, 2),
+            before_exhibition_first=_place_probabilities(prior, 0) if prior else None,
+            evaluated_races=evaluated,
+            top_five_hits=hits,
             trifectas=trifectas[:limit],
         ),
         len(trifectas),

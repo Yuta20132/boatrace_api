@@ -61,6 +61,11 @@ def test_db_engine() -> Generator[Engine, None, None]:
     with engine.begin() as connection:
         connection.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
         for table in (
+            "original_exhibitions",
+            "entry_motor_ratings",
+            "racer_comments",
+            "pre_inspections",
+            "meeting_standings",
             "payouts",
             "entry_results",
             "race_results",
@@ -68,6 +73,7 @@ def test_db_engine() -> Generator[Engine, None, None]:
             "odds_snapshots",
             "entry_previews",
             "entry_programs",
+            "tide_observations",
             "race_weather",
             "race_conditions",
             "race_entries",
@@ -110,6 +116,11 @@ def db_session(test_db_engine: Engine) -> Generator[Session, None, None]:
     try:
         session.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
         for table in (
+            "original_exhibitions",
+            "entry_motor_ratings",
+            "racer_comments",
+            "pre_inspections",
+            "meeting_standings",
             "payouts",
             "entry_results",
             "race_results",
@@ -117,6 +128,7 @@ def db_session(test_db_engine: Engine) -> Generator[Session, None, None]:
             "odds_snapshots",
             "entry_previews",
             "entry_programs",
+            "tide_observations",
             "race_weather",
             "race_conditions",
             "race_entries",
