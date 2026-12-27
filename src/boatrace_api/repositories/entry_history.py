@@ -27,7 +27,9 @@ LEFT JOIN entry_previews pv ON pv.race_id=r.id AND pv.entry_number=er.entry_numb
   AND pv.fetch_id=(
     SELECT x.fetch_id FROM entry_previews x JOIN source_fetches f ON f.id=x.fetch_id
     WHERE x.race_id=r.id AND x.entry_number=er.entry_number AND f.available_at_utc<=:cutoff
-    ORDER BY f.available_at_utc DESC, x.fetch_id DESC LIMIT 1
+    ORDER BY CASE WHEN x.exhibition_course BETWEEN 1 AND 6
+                  AND x.exhibition_time_sec > 0 AND x.exhibition_st IS NOT NULL
+                  THEN 1 ELSE 0 END DESC, f.available_at_utc DESC, x.fetch_id DESC LIMIT 1
 )
 LEFT JOIN race_programs rp ON rp.race_id = r.id AND rp.fetch_id = (
     SELECT p.fetch_id FROM race_programs p JOIN source_fetches f ON f.id = p.fetch_id

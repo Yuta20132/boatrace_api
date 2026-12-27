@@ -322,3 +322,22 @@ def test_tides_respect_japan_date_and_observation_cutoff(detail_client, db_sessi
     db_session.commit()
     data = detail_client.get("/api/v1/races/48201").json()["data"]
     assert sorted(t["height_cm"] for t in data["tides"]) == [0, 2]
+
+
+def test_latest_complete_preview_wins_without_mixing_versions(detail_client, db_session):
+    _seed_published_race(db_session)
+    for fid, hour in [(2, 10), (3, 11), (4, 12)]:
+        insert_fetch(db_session, fetch_id=fid, available_at_utc=datetime(2026,12,19,hour,tzinfo=UTC))
+    for lane, fid, course, seconds, st in [
+        (1, 2, None, None, None), (1, 3, None, 6.4, None), (1, 4, 1, 6.3, 0.04),
+        (2, 2, 2, 6.66, 0), (3, 3, 3, 6.77, -0.01), (6, 3, None, 6.9, None),
+    ]:
+        insert_preview(db_session, race_id=48201, entry_number=lane, fetch_id=fid,
+                       exhibition_course=course, exhibition_time_sec=seconds, exhibition_st=st)
+    db_session.commit()
+    entries = detail_client.get("/api/v1/races/48201").json()["data"]["entries"]
+    assert entries[0]["exhibition_time_sec"] == 6.72
+    assert entries[0]["exhibition_course"] == 1
+    assert entries[1]["exhibition_st"] == 0
+    assert entries[2]["exhibition_st"] == -0.01
+    assert entries[5]["exhibition_time_sec"] == 6.9 and entries[5]["exhibition_course"] is None

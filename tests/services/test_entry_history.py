@@ -15,7 +15,8 @@ def test_history_filters_before_aggregating():
             CREATE TABLE race_results(race_id, fetch_id, result_status, technique_label);
             CREATE TABLE entry_results(race_id, fetch_id, racer_number, entry_number,
                                        actual_course, actual_st, place_code, place_label);
-            CREATE TABLE entry_previews(race_id, entry_number, fetch_id, exhibition_st);
+            CREATE TABLE entry_previews(race_id, entry_number, fetch_id, exhibition_st,
+                                       exhibition_course, exhibition_time_sec);
             CREATE TABLE race_weather(race_id,fetch_id,phase,relative_wind_direction,wind_speed_mps,wave_height_cm);
             INSERT INTO race_weather VALUES (1,2,'preview','向かい風',3,0),(1,3,'preview','横風',7,7),
                 (2,1,'preview','追い風',0,6),(2,2,'result','横風',7,7);
@@ -38,7 +39,8 @@ def test_history_filters_before_aggregating():
                 (7,1,4001,3,1,0,1,NULL), (8,1,4001,2,2,-0.01,NULL,'F');
             INSERT INTO entry_results VALUES (2,2,4003,1,1,0,1,NULL),
                 (1,2,4003,1,1,0.12,3,NULL);
-            INSERT INTO entry_previews VALUES (1,3,1,0.08),(1,3,3,0.42);
+            INSERT INTO entry_previews VALUES (1,3,1,0.08,3,6.7),
+                (1,3,2,NULL,NULL,NULL),(1,3,3,0.42,2,6.8);
             INSERT INTO race_programs(race_id,fetch_id,grade_number,subtitle) VALUES (6,1,1,'優勝戦'),(6,3,5,'予選');
         """)
     entries = [{"racer_number": 4001}, {"racer_number": 4002}, {"racer_number": 4003}]
