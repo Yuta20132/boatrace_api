@@ -23,6 +23,7 @@ CREATE TABLE `stadiums` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE `races` (
+  `meeting_id` BIGINT UNSIGNED NULL,
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `race_date` DATE NOT NULL,
   `stadium_number` TINYINT UNSIGNED NOT NULL,
@@ -34,6 +35,8 @@ CREATE TABLE `races` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE `race_programs` (
+  `grade_number` TINYINT UNSIGNED NULL,
+  `subtitle` VARCHAR(255) NULL,
   `race_id` BIGINT UNSIGNED NOT NULL,
   `fetch_id` BIGINT UNSIGNED NOT NULL,
   `closed_at_utc` DATETIME(6) NULL,
@@ -58,6 +61,24 @@ CREATE TABLE `entry_programs` (
   `fetch_id` BIGINT UNSIGNED NOT NULL,
   `racer_number` SMALLINT UNSIGNED NULL,
   `racer_name` VARCHAR(80) NULL,
+  `rank_label` VARCHAR(32) NULL,
+  `branch_label` VARCHAR(32) NULL,
+  `age` TINYINT UNSIGNED NULL,
+  `weight_kg` DECIMAL(5,2) NULL,
+  `flying_count` TINYINT UNSIGNED NULL,
+  `late_count` TINYINT UNSIGNED NULL,
+  `national_win_rate` DECIMAL(5,2) NULL,
+  `national_top_2_percent` DECIMAL(5,2) NULL,
+  `national_top_3_percent` DECIMAL(5,2) NULL,
+  `local_win_rate` DECIMAL(5,2) NULL,
+  `local_top_2_percent` DECIMAL(5,2) NULL,
+  `local_top_3_percent` DECIMAL(5,2) NULL,
+  `motor_number` SMALLINT UNSIGNED NULL,
+  `motor_top_2_percent` DECIMAL(5,2) NULL,
+  `motor_top_3_percent` DECIMAL(5,2) NULL,
+  `boat_number` SMALLINT UNSIGNED NULL,
+  `boat_top_2_percent` DECIMAL(5,2) NULL,
+  `boat_top_3_percent` DECIMAL(5,2) NULL,
   `average_st` DECIMAL(5,3) NULL,
   PRIMARY KEY (race_id, entry_number, fetch_id),
   FOREIGN KEY (race_id, entry_number) REFERENCES race_entries (race_id, entry_number),
@@ -70,6 +91,10 @@ CREATE TABLE `entry_previews` (
   `fetch_id` BIGINT UNSIGNED NOT NULL,
   `exhibition_course` TINYINT UNSIGNED NULL,
   `exhibition_st` DECIMAL(5,3) NULL,
+  `weight_kg` DECIMAL(5,2) NULL,
+  `weight_adjustment_kg` DECIMAL(5,2) NULL,
+  `tilt_deg` DECIMAL(4,2) NULL,
+  `parts_changed_count` SMALLINT UNSIGNED NULL,
   `exhibition_time_sec` DECIMAL(6,3) NULL,
   PRIMARY KEY (race_id, entry_number, fetch_id),
   FOREIGN KEY (race_id, entry_number) REFERENCES race_entries (race_id, entry_number),
@@ -77,6 +102,9 @@ CREATE TABLE `entry_previews` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE `race_weather` (
+  `relative_wind_direction` VARCHAR(32) NULL,
+  `weather_label` VARCHAR(32) NULL,
+  `air_temperature_c` DECIMAL(5,2) NULL,
   `race_id` BIGINT UNSIGNED NOT NULL,
   `fetch_id` BIGINT UNSIGNED NOT NULL,
   `phase` VARCHAR(8) NOT NULL,
@@ -138,6 +166,7 @@ CREATE TABLE `race_results` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE `entry_results` (
+  `racer_number` SMALLINT UNSIGNED NULL,
   `race_id` BIGINT UNSIGNED NOT NULL,
   `entry_number` TINYINT UNSIGNED NOT NULL,
   `fetch_id` BIGINT UNSIGNED NOT NULL,
@@ -162,3 +191,75 @@ CREATE TABLE `payouts` (
   PRIMARY KEY (race_id, fetch_id, bet_type, item_index),
   FOREIGN KEY (race_id, fetch_id) REFERENCES race_results (race_id, fetch_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `original_exhibitions` (
+  `race_id` BIGINT UNSIGNED NOT NULL,
+  `entry_number` TINYINT UNSIGNED NOT NULL,
+  `fetch_id` BIGINT UNSIGNED NOT NULL,
+  `lap_time_sec` DECIMAL(6,3) NULL,
+  `half_lap_time_sec` DECIMAL(6,3) NULL,
+  `turn_time_sec` DECIMAL(6,3) NULL,
+  `straight_time_sec` DECIMAL(6,3) NULL,
+  `exhibition_rating` DECIMAL(4,1) NULL,
+  `exhibition_rating_mark` VARCHAR(8) NULL,
+  `rating_max` TINYINT UNSIGNED NULL,
+  `start_type` CHAR(1) NULL,
+  PRIMARY KEY (race_id, entry_number, fetch_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `entry_motor_ratings` (
+  `race_id` BIGINT UNSIGNED NOT NULL,
+  `entry_number` TINYINT UNSIGNED NOT NULL,
+  `fetch_id` BIGINT UNSIGNED NOT NULL,
+  `motor_rating` VARCHAR(32) NULL,
+  `acceleration_rating` VARCHAR(32) NULL,
+  `straight_rating` VARCHAR(32) NULL,
+  `turn_rating` VARCHAR(32) NULL,
+  `acceleration_turn_rating` VARCHAR(32) NULL,
+  `approach_rating` VARCHAR(32) NULL,
+  `pit_exit_rating` VARCHAR(32) NULL,
+  PRIMARY KEY (race_id, entry_number, fetch_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `racer_comments` (
+  `fetch_id` BIGINT UNSIGNED NOT NULL,
+  `item_index` SMALLINT UNSIGNED NOT NULL,
+  `stadium_number` TINYINT UNSIGNED NOT NULL,
+  `racer_number` SMALLINT UNSIGNED NOT NULL,
+  `race_id` BIGINT UNSIGNED NULL,
+  `published_at_utc` DATETIME(6) NULL,
+  `comment_type` VARCHAR(16) NOT NULL,
+  `body` TEXT NOT NULL,
+  `meeting_id` BIGINT UNSIGNED NULL,
+  `page_date` DATE NULL,
+  PRIMARY KEY (fetch_id, item_index)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `pre_inspections` (
+  `meeting_id` BIGINT UNSIGNED NOT NULL,
+  `fetch_id` BIGINT UNSIGNED NOT NULL,
+  `racer_number` SMALLINT UNSIGNED NOT NULL,
+  `motor_number` SMALLINT UNSIGNED NULL,
+  `boat_number` SMALLINT UNSIGNED NULL,
+  `time_sec` DECIMAL(6,3) NULL,
+  PRIMARY KEY (meeting_id, racer_number, fetch_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `meeting_standings` (
+  `meeting_id` BIGINT UNSIGNED NOT NULL,
+  `racer_number` SMALLINT UNSIGNED NOT NULL,
+  `fetch_id` BIGINT UNSIGNED NOT NULL,
+  `ranking` SMALLINT UNSIGNED NULL,
+  `score_rate` DECIMAL(7,3) NULL,
+  `points` SMALLINT NULL,
+  `penalty_points` SMALLINT NULL,
+  `remarks` TEXT NULL,
+  `stage_index` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  `stage_label` VARCHAR(255) NULL,
+  PRIMARY KEY (meeting_id, racer_number, fetch_id, stage_index)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE tide_observations (
+  stadium_number INT, fetch_id BIGINT, station_code VARCHAR(24), tide_kind VARCHAR(16),
+  target_at_utc DATETIME, height_cm DECIMAL(8,2), datum VARCHAR(100)
+);

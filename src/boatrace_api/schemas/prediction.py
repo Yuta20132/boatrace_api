@@ -23,6 +23,11 @@ class PredictionSummaryResponse(ApiModel):
 
 
 class PredictionDetailData(ApiModel):
+    second_place_probabilities: list[float] | None = None
+    third_place_probabilities: list[float] | None = None
+    before_exhibition_first: list[float] | None = None
+    top_five_hits: int | None = None
+    evaluated_races: int | None = None
     race_id: str = Field(..., examples=["48201"])
     prediction_id: str = Field(..., examples=["pred_001"])
     run_id: str = Field(..., examples=["v001_baseline_20261219_010000"])
