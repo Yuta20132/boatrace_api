@@ -247,7 +247,10 @@ LEFT JOIN (
             pv.exhibition_course,
             ROW_NUMBER() OVER (
                 PARTITION BY pv.entry_number
-                ORDER BY sf.available_at_utc DESC, pv.fetch_id DESC
+                ORDER BY CASE WHEN pv.exhibition_course BETWEEN 1 AND 6
+                              AND pv.exhibition_time_sec > 0 AND pv.exhibition_st IS NOT NULL
+                              THEN 1 ELSE 0 END DESC,
+                         sf.available_at_utc DESC, pv.fetch_id DESC
             ) AS version_rank
         FROM entry_previews AS pv
         INNER JOIN source_fetches AS sf
